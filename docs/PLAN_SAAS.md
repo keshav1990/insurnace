@@ -12,6 +12,23 @@ New dependencies:
 
 Postgres replaces SQLite, so `docs/TECH_STACK.md` is updated in Phase 1.
 
+## Where this departs from `docs/SPEC.md` and `docs/TECH_STACK.md`
+
+The pilot's documents still describe the pilot. On this branch, `docs/SAAS.md` changes them in these ways:
+
+- **Sign-in.** The spec has none. Here staff sign in, and each role sees only its own claims.
+- **Messages to customers.** The spec sends none. Here customers get emails, and notes they can reply to.
+- **The agent's instructions.** The spec makes them read only. Here admins edit their own workspace's instructions and policy wording, and everyone else reads them.
+- **Decisions follow the policy wording,** except where the instructions now override it. The agent compares the incident date with the policy's cover dates and ignores when the claim was filed. UnderCover's wording, though, has a 90-day limit for filing (section 11) and excludes events outside the trip (section 9). The student chose this on 2026-12-13.
+- **The database.** The tech stack says SQLite, and this plan moves to Postgres (decision 1). Phase 1 updates `docs/TECH_STACK.md`.
+
+The spec's other rules stand:
+
+- A payout over the limit is never paid before someone signs off. The limit is now a setting for each workspace, and UnderCover's is $1,000.
+- No real payments.
+- The claims manual is left out.
+- The agent never sees `data/evals/`.
+
 ## Where this departs from `docs/PORTAL.md`
 
 1. **Roles.** The brief's human "agent" becomes a **handler**, so it isn't confused with the AI agent. Its "collector" becomes a **team lead**. The roles are `intern`, `handler`, `team_lead`, `manager` and `admin`, and a person's team lead is `team_lead_id` (the brief's `collector_id`).
@@ -35,7 +52,7 @@ Postgres replaces SQLite, so `docs/TECH_STACK.md` is updated in Phase 1.
 - `compose.yaml` runs `postgres:17` on port 5433, so it can't clash with another Postgres. An init script creates a non-superuser role, `claims_app`, and three databases: `claims`, `claims_test` and `claims_e2e`.
 - `DATABASE_URL` holds the connection, and defaults to the local `claims` database.
 - The backend uses `psycopg` with a connection pool and plain SQL, as the pilot did with `sqlite3`.
-- `npm run db` starts the database and waits for it, and `npm run dev` and `npm run check:python` run it first.
+- `npm run db` runs `scripts/db.mjs`, which starts the database and waits for it. `npm run dev` and `npm run check:python` run it first. It's a `.mjs` file because `docs/PROCESS.md` asks for scripts that work on Windows.
 
 **2. Every workspace's data is walled off by the database, not just by the code.**
 
@@ -98,6 +115,16 @@ The pilot's rules stand:
 
 Each workspace sets its own limit, and UnderCover's is $1,000. Every change of state is logged in `claim_history`. The customer gets an email whenever the status they see changes.
 
+The colors follow `docs/BRAND.md`'s order, five at most, so related states share a color. The pilot's four states keep the colors they have now.
+
+| Color | States |
+|---|---|
+| Sea Green | New |
+| Marigold | AI review, In review |
+| Coral | Info requested, Pending approval |
+| Cerulean | Remittance cleared, Declined, Closed |
+| Raspberry | Alerts only: the Unassigned queue and the bell's count |
+
 **8. Assignment.** A claim is assigned when it reaches `in_review` with nobody on it. That happens when the agent refers it, or when it's filed in a workspace whose agent is off.
 
 - The next handler is picked in turn, after the one in the workspace's `assignment_state` row. The pick skips handlers who are inactive or already at their `max_open_claims`, which defaults to 20.
@@ -138,7 +165,7 @@ Email works as in the earlier portal plan:
 **12. The customer portal** works as the earlier portal plan described, inside each workspace:
 
 - **Pages:** the form is at `#/{slug}/claim` and the status page at `#/{slug}/claim-status?code=CLM-1026`. The API is under `/api/portal/{slug}/`.
-- **Files:** PDF, JPG or PNG, checked by both the extension and the first bytes, up to 5 MB each and 10 at a time. They're stored under random names in a private store. On your machine the store is a folder. With `S3_BUCKET` set, it's S3-compatible storage (boto3), because free hosts wipe local disks.
+- **Files:** PDF, JPG or PNG, checked by both the extension and the first bytes, up to 5 MB each and 10 at a time. They're stored under random names in a private folder. Phase 9 adds S3-compatible storage for the live site, because free hosts wipe local disks.
 - **The status page:** email and claim code first, with the same reply whether the code doesn't exist or the email is wrong. Then a 6-digit code:
   - it's stored as an HMAC keyed with `SECRET_KEY`
   - it lasts 10 minutes and works once
@@ -262,6 +289,7 @@ Success criteria:
 - [ ] The session cookie is HttpOnly, Secure, `SameSite=Strict` and 8 hours. A POST without `X-Claimdesk` gets 403.
 - [ ] With a stub model, the agent works CLM-1001 using the service key and the per-claim wording and instructions
 - [ ] e2e: Dana signs in at `#/undercover/sign-in`, sees the queue, opens CLM-1001 and signs out. The pilot's e2e tests pass after signing in.
+- [ ] With `npm run dev`, the Playwright MCP shows the landing page, the sign-in page, and the queue after signing in as Dana, in light and dark mode
 - [ ] `npm run check` passes in full
 
 ## Phase 3: Sign-up, people, teams and settings
@@ -285,6 +313,7 @@ Success criteria:
 - [ ] The last active admin can't be demoted or deactivated. A deactivated person's sessions end at once.
 - [ ] Each settings change, role change, instruction edit and import shows in the audit log with who made it
 - [ ] Vitest covers each new page. The navigation keeps Queue and Instructions and adds Reports and the admin links for the roles that have them.
+- [ ] With `npm run dev`, the Playwright MCP signs up a workspace with sample data and shows its claims, People and Settings pages
 - [ ] `npm run check` passes in full
 
 ## Phase 4: The claim workflow, assignment and notifications
@@ -308,6 +337,7 @@ Success criteria:
 - [ ] With the agent off, a new claim is assigned when it is filed
 - [ ] Each action above appears in the claim's history, and each change in the customer's status sends one email
 - [ ] e2e: Marcus requests information on a referred claim, and Dana signs off an approval in the dashboard
+- [ ] With `npm run dev`, the Playwright MCP shows the action buttons on one claim for Jordan, Marcus, Dana and Sam in turn, and the bell's count after an assignment
 - [ ] `npm run check` passes in full
 
 ## Phase 5: The customer portal
@@ -333,7 +363,6 @@ Success criteria:
 - [ ] Five wrong codes lock the claim for 15 minutes
 - [ ] The session ends after 30 minutes, and shows only its own claim
 - [ ] A claim in another workspace isn't found through UnderCover's portal
-- [ ] With `S3_BUCKET` set, files go through boto3. A stub records the uploads and downloads.
 - [ ] Vitest covers the form, including the item rows, the total, the file checks and the button disabled while sending. It also covers the lookup, the code and the status view.
 - [ ] e2e: a customer files a claim with two receipts and checks its status with the code from the outbox. The link in the email fills in only the claim code.
 - [ ] Playwright MCP screenshots of the form and the status page in light and dark mode, in UnderCover's accent color
@@ -351,6 +380,7 @@ Success criteria:
 - [ ] A reply on an unassigned claim notifies the managers
 - [ ] Vitest covers the notes panel and the conversation
 - [ ] e2e: the round trip above, in the browser
+- [ ] With `npm run dev`, the Playwright MCP shows the notes panel on the claim page and the conversation on the status page
 - [ ] `npm run check` passes in full
 
 ## Phase 7: The agent worker, the claims list and reports
@@ -367,6 +397,7 @@ Success criteria:
 - [ ] With a stub model, the worker works the waiting claims of every workspace that has the agent on, oldest first. It skips a workspace with the agent off, and one that is at its daily limit. It stops when the platform's limit is reached.
 - [ ] The claims list finds a claim by its code or by the customer's name, and filters by state, date range, assignee and team, all within what the role can see
 - [ ] The reports' numbers match a test fixture with known claims: open claims for each person, claims in each state, average time to resolve, and the share the agent decided
+- [ ] With `npm run dev`, the Playwright MCP shows the claims list filtered by state and assignee, and the Reports page
 - [ ] One portal claim is worked by the real model (a cent or two, or nothing with `MODEL_NAME=openrouter/free`). Its decision and steps show on the claim page, and the customer's status changes with it.
 - [ ] `npm run check` passes in full
 
@@ -408,6 +439,7 @@ This phase needs your accounts. I'll suggest a host and wait for your go-ahead b
 
 Success criteria:
 
+- [ ] With `S3_BUCKET` set, files go to S3-compatible storage through boto3. In the tests, a stub records the uploads and downloads.
 - [ ] A `Dockerfile` builds the dashboard and serves it from FastAPI. The worker runs alongside the backend in the same service.
 - [ ] Every secret is set in the host's settings and none is in git: `DATABASE_URL`, `SECRET_KEY`, `AGENT_SERVICE_KEY`, `OPENROUTER_API_KEY`, `SMTP_*`, `S3_*` and `APP_URL`
 - [ ] On the live link, the e2e journey from Phase 8 passes against the live site, using a test workspace that is deleted afterwards
