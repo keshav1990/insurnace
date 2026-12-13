@@ -132,6 +132,8 @@ def get_policy(claim_id: str) -> Policy:
     return Policy.model_validate(
         policy
         | {
+            "cover_starts_on": policy["purchased_on"],
+            "cover_ends_on": policy["trip"]["returns_on"],
             "plan": next(
                 Plan.model_validate(p)
                 for p in plans["plans"]

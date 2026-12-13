@@ -71,6 +71,12 @@ def test_get_customer():
     assert [c["claim_id"] for c in customer["previous_claims"]] == ["CLM-0412"]
 
 
+def test_policy_cover_dates():
+    policy = client.get("/api/claims/CLM-1001/policy").json()
+    assert policy["cover_starts_on"] == "2026-04-22"
+    assert policy["cover_ends_on"] == "2026-06-18"
+
+
 def test_policy_wording_and_instructions():
     wording = client.get("/api/policy-wording").json()["text"]
     assert wording == (db.DATA / "policy_wording.md").read_text(encoding="utf-8")

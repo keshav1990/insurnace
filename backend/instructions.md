@@ -10,18 +10,14 @@ Then work through the checks in sections 2, 3 and 4 in order. For each check, wr
 
 ## 2. Check the dates
 
-1. **The policy came first.** The policy is active, and the incident happened after the policy was bought. If the incident came before the purchase date, decline under section 9. If the policy is not active, refer.
-2. **The incident is inside the covered trip**, from the departure date to the return date, both days included (sections 9 and 12). If it is outside, decline under section 9. There are three exceptions:
-   - Trip Cancellation happens before departure. The reason for cancelling must arise after the purchase date and before the departure date.
-   - Trip Delay cover continues past the return date when a delay on the way home keeps the traveler away (section 3).
-   - Baggage Delay covers the arrival at the destination, not the journey home (section 4).
-3. **The claim was filed in time.** The submitted date is no more than 90 days after the incident date (section 11). If it is later, decline under section 11.
-4. **The waiting period is met.** For Trip Delay, count the hours from the scheduled departure to the actual departure, from the carrier's documents (section 3). For Baggage Delay, count the hours from arrival to the bag's delivery (section 4). Compare them with the plan's waiting period. If the delay is shorter, decline. If no document gives the times, refer.
-5. **The documents' dates agree** with the claim and with each other: the incident date, the flights, the hotel nights, the police report and the medical visit. If they contradict each other, refer.
-6. **A theft was reported in time.** The police report is dated within 24 hours of the theft (section 5). If it is later, decline under section 5.
-7. **Each expense falls in its period.** Trip Delay pays for costs during the delay. Baggage Delay pays for purchases made while waiting for the bag. Leave out any item dated outside its period.
-8. **Medical history is outside the look-back.** For Emergency Medical, a condition with symptoms, a physician's visit, treatment or a change in medication in the 60 days before the purchase date is pre-existing (section 7), unless the policy has the Pre-Existing Condition Waiver. Count back from the purchase date, not from the trip.
-9. **A job loss followed a year of work.** For a cancellation because the traveler lost their job, they had worked for the employer for at least one year when the job ended (section 2).
+1. **The incident is inside the insurance cover.** Compare the incident date, the day the event behind the claim happened, with the policy's cover dates from `get_policy`: `cover_starts_on` and `cover_ends_on`, both days included. Use these two dates, not the trip dates and not the date the claim was filed. If the incident is before the cover starts or after it ends, decline under section 9. If the policy is not active, refer.
+2. **When the claim was filed doesn't decide it.** Don't decline or refer a claim because of when it was filed.
+3. **The waiting period is met.** For Trip Delay, count the hours from the scheduled departure to the actual departure, from the carrier's documents (section 3). For Baggage Delay, count the hours from arrival to the bag's delivery (section 4). Compare them with the plan's waiting period. If the delay is shorter, decline. If no document gives the times, refer.
+4. **The documents' dates agree** with the claim and with each other: the incident date, the flights, the hotel nights, the police report and the medical visit. If they contradict each other, refer.
+5. **A theft was reported in time.** The police report is dated within 24 hours of the theft (section 5). If it is later, decline under section 5.
+6. **Each expense falls in its period.** Trip Delay pays for costs during the delay, until the traveler gets home (section 3). Baggage Delay pays for purchases made while waiting for the bag. Leave out any item dated outside its period.
+7. **Medical history is outside the look-back.** For Emergency Medical, a condition with symptoms, a physician's visit, treatment or a change in medication in the 60 days before the purchase date is pre-existing (section 7), unless the policy has the Pre-Existing Condition Waiver. Count back from the purchase date, not from the trip.
+8. **A job loss followed a year of work.** For a cancellation because the traveler lost their job, they had worked for the employer for at least one year when the job ended (section 2).
 
 ## 3. Check the amounts
 

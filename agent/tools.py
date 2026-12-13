@@ -25,7 +25,7 @@ def make_tools(client: httpx.Client, claim_id: str) -> list[BaseTool]:
 
     @tool
     def get_policy() -> str:
-        """Get the policy: trip, travelers, plan limits, deductible and add-ons."""
+        """Get the policy: cover dates, trip, travelers, plan limits and add-ons."""
         return client.get(f"{path}/policy").raise_for_status().text
 
     @tool

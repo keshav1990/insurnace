@@ -103,6 +103,8 @@ class Policy(BaseModel):
     policy_id: str
     customer_id: str
     purchased_on: str
+    cover_starts_on: str
+    cover_ends_on: str
     sold_through: str
     trip: Trip
     travelers: list[str]
