@@ -1,33 +1,22 @@
-# Plan: Claimdesk, the claims SaaS
+# Plan: the claims portal, the team and other insurers
 
-This plan builds `docs/SAAS.md`. That brief turns the claims pilot into a multi-tenant SaaS for travel insurers, with the claims portal in `docs/PORTAL.md` inside every workspace. UnderCover Travel Insurance is the first workspace.
+This plan builds the December 13, 2026 update to `docs/SPEC.md`:
+
+- the claims portal for customers, with notes and replies
+- sign-in, roles and teams for our team, with assignment and the full workflow
+- workspaces, so other insurers can use the platform as a service
+
+`docs/PORTAL.md` gives the portal's details. UnderCover Travel Insurance is the first workspace, and the pilot's claims, agent and dashboard carry on inside it.
 
 It is bigger than the pilot, about three times the work, so it has nine phases. Each phase leaves a product that works and can be shown. The work is on the branch `claims-portal`.
 
-New dependencies:
+New dependencies, all in `docs/TECH_STACK.md`:
 
 - **Postgres 17, run locally with Docker.** Docker Desktop is installed. Start it before `npm run dev` or `npm run check`.
 - **`argon2-cffi`**, for hashing staff passwords.
 - **`python-multipart`**, for file uploads. It is already installed, and the build adds it to `pyproject.toml` by name.
 
-Postgres replaces SQLite, so `docs/TECH_STACK.md` is updated in Phase 1.
-
-## Where this departs from `docs/SPEC.md` and `docs/TECH_STACK.md`
-
-The pilot's documents still describe the pilot. On this branch, `docs/SAAS.md` changes them in these ways:
-
-- **Sign-in.** The spec has none. Here staff sign in, and each role sees only its own claims.
-- **Messages to customers.** The spec sends none. Here customers get emails, and notes they can reply to.
-- **The agent's instructions.** The spec makes them read only. Here admins edit their own workspace's instructions and policy wording, and everyone else reads them.
-- **Decisions follow the policy wording,** except where the instructions now override it. The agent compares the incident date with the policy's cover dates and ignores when the claim was filed. UnderCover's wording, though, has a 90-day limit for filing (section 11) and excludes events outside the trip (section 9). The student chose this on 2026-12-13.
-- **The database.** The tech stack says SQLite, and this plan moves to Postgres (decision 1). Phase 1 updates `docs/TECH_STACK.md`.
-
-The spec's other rules stand:
-
-- A payout over the limit is never paid before someone signs off. The limit is now a setting for each workspace, and UnderCover's is $1,000.
-- No real payments.
-- The claims manual is left out.
-- The agent never sees `data/evals/`.
+The pilot's plan stays in `docs/PLAN.md`.
 
 ## Where this departs from `docs/PORTAL.md`
 
@@ -69,11 +58,11 @@ The pilot's data lives in the SQLite file `undercover.db`, which stays where it 
 **4. Staff sign-in.** Each person signs in at their workspace's page (`#/undercover/sign-in`) with an email and a password. People belong to one workspace, so the same email can sign in to two workspaces as two separate people.
 
 - **Passwords** are hashed with Argon2 and are at least 12 characters.
-- **Sessions** are random tokens, stored as SHA-256 hashes in `staff_sessions`. They expire after 8 hours. The cookie `claimdesk_session` is HttpOnly, Secure and `SameSite=Strict`.
+- **Sessions** are random tokens, stored as SHA-256 hashes in `staff_sessions`. They expire after 8 hours. The cookie `undercover_session` is HttpOnly, Secure and `SameSite=Strict`.
 - **Failed sign-ins:** five in a row lock the account for 15 minutes, and there are at most 20 tries per IP address per 15 minutes.
 - **Forgotten passwords and invitations** both email a one-time link. Its token is stored hashed and lasts 30 minutes for a reset and 7 days for an invitation. Setting a password ends the person's other sessions, and so does deactivating them.
 - **Permissions** are read fresh on every request, so a change of role takes effect at once.
-- **CSRF:** every request that changes something must carry the header `X-Claimdesk: 1`, which a form on another site can't send.
+- **CSRF:** every request that changes something must carry the header `X-UnderCover: 1`, which a form on another site can't send.
 - **Every response** carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: same-origin`.
 
 **5. The AI agent signs in with a service key.** The agent and its worker send `Authorization: Bearer $AGENT_SERVICE_KEY`. The backend finds the workspace from the claim code's prefix and allows only the agent's operations on that claim:
@@ -156,13 +145,13 @@ The customer can reply at any time until the claim is closed, with up to 10 repl
 - the customer replies or uploads
 - the Unassigned queue gets a claim
 
-Email works as in the earlier portal plan:
+Email:
 
 - with no `SMTP_HOST`, it goes to an outbox that only admins can read, at `#/{slug}/outbox`
 - with `SMTP_HOST`, it goes out through SMTP
 - links in emails start with `APP_URL`
 
-**12. The customer portal** works as the earlier portal plan described, inside each workspace:
+**12. The customer portal** works inside each workspace:
 
 - **Pages:** the form is at `#/{slug}/claim` and the status page at `#/{slug}/claim-status?code=CLM-1026`. The API is under `/api/portal/{slug}/`.
 - **Files:** PDF, JPG or PNG, checked by both the extension and the first bytes, up to 5 MB each and 10 at a time. They're stored under random names in a private folder. Phase 9 adds S3-compatible storage for the live site, because free hosts wipe local disks.
@@ -185,7 +174,7 @@ Email works as in the earlier portal plan:
 
 | Address | Page |
 |---|---|
-| `#/` | The landing page: what Claimdesk does, "Start a workspace", "Sign in" and "Try the demo" |
+| `#/` | The landing page: what UnderCover offers insurers, "Start a workspace", "Sign in" and "Try the demo" |
 | `#/start` | Sign-up |
 | `#/{slug}/sign-in`, `#/{slug}/forgot-password`, `#/{slug}/set-password?token=...` | Signing in and setting a password |
 | `#/{slug}/claims` and `#/{slug}/claims/CLM-1001` | The claims list and a claim, for staff |
@@ -227,7 +216,7 @@ Admins read the audit log at `#/{slug}/audit`.
 - Sam Okafor (manager)
 - Riley Chen (admin)
 
-Their password is `DEMO_PASSWORD`, which defaults to `claimdesk-demo-2026`. With `DEMO_MODE=1`, the landing page lists these sign-ins. Nobody can then change the demo people's passwords or emails or deactivate them.
+Their password is `DEMO_PASSWORD`, which defaults to `undercover-demo-2026`. With `DEMO_MODE=1`, the landing page lists these sign-ins. Nobody can then change the demo people's passwords or emails or deactivate them.
 
 **18. Time.** Every time comes from `db.now()`, so tests move the clock by patching it.
 
@@ -258,7 +247,6 @@ Move the pilot to Postgres with no change in behavior:
 - `backend/import_sqlite.py`
 - a pytest fixture that migrates `claims_test` once, then empties and reseeds it before each test
 - Playwright pointed at `claims_e2e`
-- `docs/TECH_STACK.md` updated
 
 Success criteria:
 
@@ -286,7 +274,7 @@ Success criteria:
 - [ ] A test creates a second workspace with its own claim. Every read operation, signed in to either workspace, returns 404 or leaves out the other's claim. A direct SQL query with the other workspace set returns no rows.
 - [ ] Five wrong passwords lock Dana's account for 15 minutes and log it. The right password then gets 423, and after 15 minutes it works again.
 - [ ] A password reset emails a link to the outbox. The link sets a new password once, and after 30 minutes it is refused.
-- [ ] The session cookie is HttpOnly, Secure, `SameSite=Strict` and 8 hours. A POST without `X-Claimdesk` gets 403.
+- [ ] The session cookie is HttpOnly, Secure, `SameSite=Strict` and 8 hours. A POST without `X-UnderCover` gets 403.
 - [ ] With a stub model, the agent works CLM-1001 using the service key and the per-claim wording and instructions
 - [ ] e2e: Dana signs in at `#/undercover/sign-in`, sees the queue, opens CLM-1001 and signs out. The pilot's e2e tests pass after signing in.
 - [ ] With `npm run dev`, the Playwright MCP shows the landing page, the sign-in page, and the queue after signing in as Dana, in light and dark mode
@@ -408,7 +396,7 @@ This phase builds:
 - the landing page in full
 - demo mode (decision 17)
 - an e2e test of the whole journey
-- `docs/SHOWCASE.md`: what Claimdesk is, the architecture, the security choices, how to run it, and the demo logins
+- `docs/SHOWCASE.md`: what UnderCover is, the architecture, the security choices, how to run it, and the demo logins
 - screenshots
 
 Success criteria:
@@ -457,7 +445,6 @@ These are cases the briefs don't spell out that are likely to trip up real users
 
 ## Not in this plan
 
-- billing, real payments and reading what's in a receipt (`docs/SAAS.md`)
-- workspaces on their own subdomains, such as acme.claimdesk.app. The slug is in the path instead.
+- billing other insurers, real payments and reading what's in a receipt (`docs/SPEC.md`)
+- workspaces on their own subdomains, such as acme.undercover.example. The slug is in the path instead.
 - signing in with Google or Microsoft (SSO), and two-factor authentication for staff
-- moving the product to a repository of its own. That's a step for after Phase 9 if you want it.

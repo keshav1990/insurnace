@@ -25,7 +25,7 @@ The claims pilot from `docs/SPEC.md` is built, following `docs/PLAN.md`.
 
 ## Planned on this branch
 
-`claims-portal` holds the plan for Claimdesk, a multi-tenant claims SaaS built on the pilot (`docs/SAAS.md`, `docs/PLAN_SAAS.md`). None of it is built yet.
+`docs/SPEC.md` was updated on December 13, 2026 for the claims portal, our team's sign-in and workflow, and workspaces for other insurers. `docs/PLAN_PORTAL.md` is the plan to build it, and none of it is built yet.
 
 ## First live run
 
