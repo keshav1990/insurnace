@@ -130,10 +130,10 @@ The "You are" menu, notes, history, assignment, a handler's decision, and the cl
 
 ## Phase 4: The whole journey
 
-- [ ] A Playwright test plays the whole journey: file a claim, the agent's part through the API refers it, the handler asks for a receipt in a note, the customer replies with a file, the handler approves it, it's paid, and the customer sees "Paid".
-- [ ] The pilot's Playwright tests still pass unchanged.
-- [ ] `docs/STATUS.md` describes the portal, the new commands and pages, and a short demo script.
-- [ ] `npm run check` passes.
+- [x] A Playwright test plays the whole journey: file a claim, the agent's part through the API refers it, the handler asks for a receipt in a note, the customer replies with a file, the handler approves it, it's paid, and the customer sees "Paid".
+- [x] The pilot's Playwright tests still pass unchanged.
+- [x] `docs/STATUS.md` describes the portal, the new commands and pages, and a short demo script.
+- [x] `npm run check` passes.
 
 ## Not in this plan
 

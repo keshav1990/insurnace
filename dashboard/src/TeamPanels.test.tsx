@@ -107,8 +107,9 @@ it("shows the history", async () => {
     ],
   });
   render(<HistoryPanel claimId="CLM-1001" />);
-  expect(await screen.findByText(/Filed the claim online/)).toBeDefined();
+  expect(await screen.findByText("Filed the claim online")).toBeDefined();
   expect(screen.getByText("Customer")).toBeDefined();
+  expect(screen.getAllByRole("row")).toHaveLength(2);
 });
 
 it("says when there is no history", async () => {

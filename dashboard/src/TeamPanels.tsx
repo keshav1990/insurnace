@@ -85,14 +85,26 @@ export function HistoryPanel({ claimId }: Readonly<{ claimId: string }>) {
     <section className="panel" aria-labelledby="history-heading">
       <h2 id="history-heading">History</h2>
       {lines?.length === 0 && <p className="muted">Nothing yet</p>}
-      <ol className="timeline">
-        {lines?.map((line) => (
-          <li key={line.event_id}>
-            <span className="muted">{dateTime(line.created_at)}</span>{" "}
-            <strong>{line.actor_name}</strong>: {line.text}
-          </li>
-        ))}
-      </ol>
+      {lines && lines.length > 0 && (
+        <table className="timeline">
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>Who</th>
+              <th>What</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((line) => (
+              <tr key={line.event_id}>
+                <td className="muted">{dateTime(line.created_at)}</td>
+                <td>{line.actor_name}</td>
+                <td>{line.text}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </section>
   );
 }

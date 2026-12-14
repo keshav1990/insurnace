@@ -7,6 +7,12 @@ export default defineConfig({
   outputDir: "e2e/test-results",
   reporter: "list",
   use: { baseURL: "http://localhost:5174" },
+  // The portal's journey files a new claim, so it runs after the pilot's
+  // tests, which count the claims in the queue.
+  projects: [
+    { name: "pilot", testMatch: ["health.spec.ts", "pilot.spec.ts"] },
+    { name: "portal", testMatch: "portal.spec.ts", dependencies: ["pilot"] },
+  ],
   webServer: [
     {
       command:

@@ -587,13 +587,15 @@ th.number {
   font-weight: 400;
 }
 
-.timeline,
 .files {
   margin: 0;
   padding-left: 18px;
 }
 
-.timeline li + li,
 .files li + li {
   margin-top: 6px;
+}
+
+.timeline td:first-child {
+  white-space: nowrap;
 }
