@@ -508,3 +508,15 @@ th.number {
 .note-text {
   white-space: pre-wrap;
 }
+
+.note + .note {
+  margin-top: 12px;
+}
+
+.note p {
+  margin: 0;
+}
+
+.panel .form + .form {
+  margin-top: 16px;
+}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ClaimPage } from "./ClaimPage";
 import { FileClaimPage } from "./FileClaimPage";
 import { InstructionsPage } from "./InstructionsPage";
+import { MyClaimPage } from "./MyClaimPage";
 import { OutboxPage } from "./OutboxPage";
 import { QueuePage } from "./QueuePage";
 import { useApi } from "./useApi";
@@ -94,7 +95,14 @@ function CustomerApp({ hash }: Readonly<{ hash: string }>) {
         </nav>
       </header>
       <main className="narrow">
-        <FileClaimPage />
+        {filing ? (
+          <FileClaimPage />
+        ) : (
+          <MyClaimPage
+            key={hash}
+            claimId={/^#\/my-claim\/([\w-]+)$/.exec(hash)?.[1] ?? ""}
+          />
+        )}
       </main>
     </>
   );

@@ -109,13 +109,13 @@ The tables, the uploads, the outbox, `file_claim`, `list_emails`, and the `#/fil
 
 Codes, sessions, `get_my_claim`, `reply`, `upload_files` and the `#/my-claim` page.
 
-- [ ] The right email and claim code put a 6-digit code in the outbox. A wrong pair gets the same answer and no email.
-- [ ] A wrong, expired or used code is refused. After 5 wrong tries even the right code is refused, and a new one works.
-- [ ] A sixth code in an hour is refused.
-- [ ] A session from CLM-1026 can't read CLM-1001. An expired session or no session gets 401.
-- [ ] Each state in the table above shows the right status. An internal note and a handler's name never appear.
-- [ ] A reply and an upload appear on the claim for the team and in its history.
-- [ ] Through the Playwright MCP server: get a code from the outbox, open the claim, reply, and upload a file.
+- [x] The right email and claim code put a 6-digit code in the outbox. A wrong pair gets the same answer and no email.
+- [x] A wrong, expired or used code is refused. After 5 wrong tries even the right code is refused, and a new one works.
+- [x] A sixth code in an hour is refused.
+- [x] A session from CLM-1026 can't read CLM-1001. An expired session or no session gets 401.
+- [x] Each state in the table above shows the right status. An internal note and a handler's name never appear.
+- [x] A reply and an upload appear on the claim for the team and in its history.
+- [x] Through the Playwright MCP server: get a code from the outbox, open the claim, reply, and upload a file.
 
 ## Phase 3: The team's side
 
