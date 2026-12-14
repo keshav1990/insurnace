@@ -78,6 +78,17 @@ def read_uploads(files: list[UploadFile]) -> list[Upload]:
     return uploads
 
 
+def unique_name(name: str, taken: set[str]) -> str:
+    """Return the name, numbered if the claim already has a document by that name."""
+    path = Path(name)
+    candidate, number = name, 1
+    while candidate in taken:
+        number += 1
+        candidate = f"{path.stem} ({number}){path.suffix}"
+    taken.add(candidate)
+    return candidate
+
+
 def save_uploads(
     conn: sqlite3.Connection, claim_id: str, uploads: list[Upload]
 ) -> None:
@@ -85,7 +96,9 @@ def save_uploads(
     folder = db.uploads()
     folder.mkdir(parents=True, exist_ok=True)
     record = json.loads(claim_row(conn, claim_id)["record"])
+    taken = {document["name"] for document in record["documents"]}
     for upload in uploads:
+        name = unique_name(upload.name, taken)
         file_id = secrets.token_hex(16)
         stored_as = file_id + upload.extension
         (folder / stored_as).write_bytes(upload.data)
@@ -94,7 +107,7 @@ def save_uploads(
             (
                 file_id,
                 claim_id,
-                upload.name,
+                name,
                 stored_as,
                 upload.content_type,
                 len(upload.data),
@@ -103,9 +116,9 @@ def save_uploads(
         )
         record["documents"].append(
             {
-                "name": upload.name,
+                "name": name,
                 "type": "customer_upload",
-                "content": f"Uploaded by the customer: {upload.name}. Its contents"
+                "content": f"Uploaded by the customer: {name}. Its contents"
                 " can't be read here; a handler can open the file.",
             }
         )

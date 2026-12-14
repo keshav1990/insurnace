@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   date,
   money,
@@ -7,7 +8,7 @@ import {
   words,
 } from "./format";
 import { StateBadge } from "./StateBadge";
-import type { ClaimSummary } from "./types";
+import type { ClaimSummary, Handler } from "./types";
 import { useApi } from "./useApi";
 
 function decisionText(claim: ClaimSummary): string {
@@ -18,8 +19,10 @@ function decisionText(claim: ClaimSummary): string {
     : label;
 }
 
-export function QueuePage() {
+export function QueuePage({ handlerId }: Readonly<{ handlerId: string }>) {
   const { data: claims, status } = useApi<ClaimSummary[]>("/api/claims", true);
+  const { data: handlers } = useApi<Handler[]>("/api/handlers", false);
+  const [mine, setMine] = useState(false);
   if (!claims) {
     return (
       <p className="muted">
@@ -29,6 +32,10 @@ export function QueuePage() {
       </p>
     );
   }
+  const shown =
+    mine && handlerId
+      ? claims.filter((claim) => claim.assigned_to === handlerId)
+      : claims;
   return (
     <>
       <h1>Claims queue</h1>
@@ -42,6 +49,27 @@ export function QueuePage() {
           </div>
         ))}
       </section>
+      <div className="filters" role="group" aria-label="Show">
+        <button
+          type="button"
+          aria-pressed={!mine}
+          onClick={() => {
+            setMine(false);
+          }}
+        >
+          All claims
+        </button>
+        <button
+          type="button"
+          aria-pressed={mine}
+          disabled={!handlerId}
+          onClick={() => {
+            setMine(true);
+          }}
+        >
+          Mine
+        </button>
+      </div>
       <section className="panel">
         <table>
           <thead>
@@ -53,10 +81,11 @@ export function QueuePage() {
               <th className="number">Claimed</th>
               <th>State</th>
               <th>Decision</th>
+              <th>Assigned to</th>
             </tr>
           </thead>
           <tbody>
-            {claims.map((claim) => (
+            {shown.map((claim) => (
               <tr key={claim.claim_id}>
                 <td>
                   <a className="mono" href={`#/claims/${claim.claim_id}`}>
@@ -71,6 +100,10 @@ export function QueuePage() {
                   <StateBadge state={claim.state} />
                 </td>
                 <td className="mono">{decisionText(claim)}</td>
+                <td>
+                  {handlers?.find((h) => h.handler_id === claim.assigned_to)
+                    ?.name ?? ""}
+                </td>
               </tr>
             ))}
           </tbody>

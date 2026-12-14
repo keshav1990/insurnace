@@ -99,7 +99,7 @@ def list_history(claim_id: str) -> list[HistoryLine]:
     with db.transaction() as conn:
         claim_row(conn, claim_id)
         rows = conn.execute(
-            "SELECT e.actor, e.text, e.created_at,"
+            "SELECT e.event_id, e.actor, e.text, e.created_at,"
             " json_extract(h.record, '$.name') AS name FROM history e"
             " LEFT JOIN handlers h ON h.handler_id = e.actor"
             " WHERE e.claim_id = ? ORDER BY e.event_id",
@@ -107,6 +107,7 @@ def list_history(claim_id: str) -> list[HistoryLine]:
         ).fetchall()
     return [
         HistoryLine(
+            event_id=r["event_id"],
             actor=r["actor"],
             actor_name=r["name"] or ACTOR_NAMES[r["actor"]],
             text=r["text"],

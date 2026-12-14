@@ -29,7 +29,7 @@ The claims pilot from `docs/SPEC.md` is built, following `docs/PLAN.md`.
 
 - Phase 1 is built. Customers file a claim at `#/file-a-claim` with their receipts (PDF, JPG or PNG, saved in `uploads/` or the folder in `UNDERCOVER_UPLOADS`). It joins the end of the queue as the next claim code, from CLM-1026. Emails wait in the outbox, at `#/outbox`. The backend adds the portal's tables to an existing database when it starts, without changing the pilot's tables or data.
 - Phase 2 is built. Customers check a claim at `#/my-claim` (or the link in their email, `#/my-claim/CLM-1026`) with their email and claim code, then a 6-digit code from the outbox. A code works once, for 10 minutes, and 5 wrong tries end it; a claim gets at most 5 codes an hour. The 30-minute session shows the status in the customer's words, the last update, the outcome, the notes for them, and lets them reply and upload files until the claim is approved or declined.
-- The backend for phase 3 is built and tested: notes, history, assignment in turn and handlers' decisions on referred claims. Its pages come next.
+- Phase 3 is built. Handlers pick their name in the header's "You are" menu, remembered in the browser until sign-in comes. When the agent refers a claim, it goes to the next handler in turn (HND-01, HND-02, HND-03, then round again), and the queue shows who has each claim, with a "Mine" filter. Each claim shows the customer's files, the notes with a box to write one (internal, or sent to the customer by email), the history of everything that has happened to it, a menu to reassign it, and, for a referred claim, a form for the handler's decision. An approval up to $1,000 is paid at once; one over $1,000 waits for the pilot's sign-off.
 
 ## First live run
 

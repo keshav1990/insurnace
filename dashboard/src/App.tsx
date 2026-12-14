@@ -6,6 +6,8 @@ import { MyClaimPage } from "./MyClaimPage";
 import { OutboxPage } from "./OutboxPage";
 import { QueuePage } from "./QueuePage";
 import { useApi } from "./useApi";
+import { useHandlerId } from "./useHandlerId";
+import { YouAre } from "./YouAre";
 
 function useHash(): string {
   const [hash, setHash] = useState(window.location.hash);
@@ -31,16 +33,24 @@ const TEAM_PAGES = [
   { hash: "#/outbox", label: "Outbox" },
 ];
 
-function TeamPage({ hash }: Readonly<{ hash: string }>) {
+function TeamPage({
+  hash,
+  handlerId,
+}: Readonly<{ hash: string; handlerId: string }>) {
   const claim = /^#\/claims\/([\w-]+)$/.exec(hash);
-  if (claim) return <ClaimPage key={claim[1]} claimId={claim[1]} />;
+  if (claim) {
+    return (
+      <ClaimPage key={claim[1]} claimId={claim[1]} handlerId={handlerId} />
+    );
+  }
   if (hash === "#/instructions") return <InstructionsPage />;
   if (hash === "#/outbox") return <OutboxPage />;
-  return <QueuePage />;
+  return <QueuePage handlerId={handlerId} />;
 }
 
 function TeamApp({ hash }: Readonly<{ hash: string }>) {
   const health = useApi<{ status: string }>("/api/health", true);
+  const [handlerId, setHandlerId] = useHandlerId();
   const onQueue =
     !hash.startsWith("#/claims/") && !TEAM_PAGES.some((p) => p.hash === hash);
   return (
@@ -65,12 +75,13 @@ function TeamApp({ hash }: Readonly<{ hash: string }>) {
           ))}
           <a href="#/file-a-claim">Customer portal</a>
         </nav>
+        <YouAre handlerId={handlerId} onChoose={setHandlerId} />
         <span className="health">
           Backend: {healthText(health.status, health.data !== undefined)}
         </span>
       </header>
       <main>
-        <TeamPage hash={hash} />
+        <TeamPage hash={hash} handlerId={handlerId} />
       </main>
     </>
   );

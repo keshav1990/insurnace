@@ -1,7 +1,13 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { CLAIM, claimRoutes, stubApi, SUMMARIES } from "./testing";
+import { CLAIM, claimRoutes, HANDLERS, stubApi, SUMMARIES } from "./testing";
 
 afterEach(() => {
   cleanup();
@@ -60,4 +66,26 @@ it("shows customers the claim form without the team's menu", async () => {
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   });
   expect(await screen.findByText("No emails yet")).toBeDefined();
+});
+
+it("remembers who you are", async () => {
+  stubApi({
+    "/api/health": { status: "ok" },
+    "/api/claims": SUMMARIES,
+    "/api/handlers": HANDLERS,
+  });
+  localStorage.clear();
+  render(<App />);
+  await screen.findByRole("option", { name: "Marcus Oyelaran" });
+  fireEvent.change(screen.getByLabelText("You are"), {
+    target: { value: "HND-02" },
+  });
+  expect(localStorage.getItem("undercover.handler")).toBe("HND-02");
+  cleanup();
+  render(<App />);
+  await screen.findByRole("option", { name: "Marcus Oyelaran" });
+  expect(screen.getByLabelText<HTMLSelectElement>("You are").value).toBe(
+    "HND-02",
+  );
+  localStorage.clear();
 });

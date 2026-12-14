@@ -156,6 +156,7 @@ export interface Note {
 }
 
 export interface HistoryLine {
+  event_id: number;
   actor: string;
   actor_name: string;
   text: string;

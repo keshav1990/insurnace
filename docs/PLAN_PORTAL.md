@@ -45,7 +45,7 @@ The only new dependency is `python-multipart`, which FastAPI needs for file uplo
 | `customer_sessions` | the session token's SHA-256 hash, its `claim_id`, and when it expires |
 | `outbox` | each email: to, subject, body, and when |
 
-**Files** are saved in `uploads/`, which git ignores, or in the folder `UNDERCOVER_UPLOADS` names; the tests use a temporary folder. Each must be a PDF, JPG or PNG, judged by its first bytes and not its name, and at most 5 MB. Up to 5 go in one request. Each upload also adds an entry to the claim's documents that says "Uploaded by the customer" and gives the file's name, so the agent knows it's there. The agent can't read a file's contents, so it will usually refer these claims to a handler, who opens the files.
+**Files** are saved in `uploads/`, which git ignores, or in the folder `UNDERCOVER_UPLOADS` names; the tests use a temporary folder. A file whose name the claim already has is numbered, such as `receipt (2).pdf`. Each must be a PDF, JPG or PNG, judged by its first bytes and not its name, and at most 5 MB. Up to 5 go in one request. Each upload also adds an entry to the claim's documents that says "Uploaded by the customer" and gives the file's name, so the agent knows it's there. The agent can't read a file's contents, so it will usually refer these claims to a handler, who opens the files.
 
 **The API.** Every new operation has an `operation_id`, a one-line docstring and no optional inputs, as `docs/TECH_STACK.md` asks.
 
@@ -121,12 +121,12 @@ Codes, sessions, `get_my_claim`, `reply`, `upload_files` and the `#/my-claim` pa
 
 The "You are" menu, notes, history, assignment, a handler's decision, and the claim page's new panels.
 
-- [ ] The agent's referrals go to HND-01, HND-02, HND-03, then HND-01, and a reassignment moves a claim and shows in its history.
-- [ ] A note for the customer appears on `#/my-claim` and puts an email in the outbox. An internal note does neither.
-- [ ] A handler approves a referred claim at $400 and it's paid. One at $1,500 waits for a sign-off, and the sign-off pays it. A handler's decision on a claim that wasn't referred gets 409.
-- [ ] The history lists, in order, the filing, the agent's start and decision, the assignment, the notes, the reply, the handler's decision and the payment.
-- [ ] The queue's "Mine" filter shows only the claims assigned to the handler chosen in "You are".
-- [ ] Through the Playwright MCP server: choose Dana in "You are", open a referred claim, write a note to the customer, approve it, and see it paid.
+- [x] The agent's referrals go to HND-01, HND-02, HND-03, then HND-01, and a reassignment moves a claim and shows in its history.
+- [x] A note for the customer appears on `#/my-claim` and puts an email in the outbox. An internal note does neither.
+- [x] A handler approves a referred claim at $400 and it's paid. One at $1,500 waits for a sign-off, and the sign-off pays it. A handler's decision on a claim that wasn't referred gets 409.
+- [x] The history lists, in order, the filing, the agent's start and decision, the assignment, the notes, the reply, the handler's decision and the payment.
+- [x] The queue's "Mine" filter shows only the claims assigned to the handler chosen in "You are".
+- [x] Through the Playwright MCP server: choose Dana in "You are", open a referred claim, write a note to the customer, approve it, and see it paid.
 
 ## Phase 4: The whole journey
 

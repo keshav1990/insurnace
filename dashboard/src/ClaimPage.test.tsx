@@ -16,7 +16,7 @@ afterEach(() => {
 
 it("shows the claim in full with its decision", async () => {
   stubApi(claimRoutes(CLAIM));
-  render(<ClaimPage claimId="CLM-1001" />);
+  render(<ClaimPage claimId="CLM-1001" handlerId="" />);
   expect(await screen.findByText(CLAIM.story)).toBeDefined();
   expect(screen.getByText("Approved")).toBeDefined();
   expect(screen.getByText(CLAIM.decision?.reasons ?? "")).toBeDefined();
@@ -37,7 +37,7 @@ it("shows the claim in full with its decision", async () => {
 
 it("shows a claim waiting for sign-off", async () => {
   stubApi(claimRoutes(WAITING_CLAIM));
-  render(<ClaimPage claimId="CLM-1008" />);
+  render(<ClaimPage claimId="CLM-1008" handlerId="" />);
   expect(
     await screen.findByText(/the payment waits for a handler's sign-off/),
   ).toBeDefined();
@@ -53,7 +53,7 @@ it("shows a claim with no decision yet", async () => {
       payment: null,
     }),
   );
-  render(<ClaimPage claimId="CLM-1001" />);
+  render(<ClaimPage claimId="CLM-1001" handlerId="" />);
   expect(await screen.findByText("Not decided yet")).toBeDefined();
 });
 
@@ -64,7 +64,7 @@ it("shows an approval that is not paid yet, and a customer with no history", asy
       { "/api/claims/CLM-1001/customer": { ...CUSTOMER, previous_claims: [] } },
     ),
   );
-  render(<ClaimPage claimId="CLM-1001" />);
+  render(<ClaimPage claimId="CLM-1001" handlerId="" />);
   expect(await screen.findByText("Not paid yet")).toBeDefined();
   const customer = await screen.findByRole("region", { name: "Customer" });
   expect(within(customer).getByText("None")).toBeDefined();
@@ -72,6 +72,29 @@ it("shows an approval that is not paid yet, and a customer with no history", asy
 
 it("says when a claim is not found", async () => {
   stubApi({});
-  render(<ClaimPage claimId="CLM-9999" />);
+  render(<ClaimPage claimId="CLM-9999" handlerId="" />);
   expect(await screen.findByText("Claim not found")).toBeDefined();
+});
+
+it("offers a handler's decision on a referred claim", async () => {
+  stubApi(
+    claimRoutes({
+      ...CLAIM,
+      decision: {
+        decision: "refer",
+        payout: 0,
+        reasons: "The receipt can't be read.",
+        policy_section: "3. Trip Delay",
+        decided_at: "2026-12-14T10:00:00+00:00",
+      },
+      payment: null,
+      assigned_to: "HND-01",
+    }),
+  );
+  render(<ClaimPage claimId="CLM-1001" handlerId="HND-01" />);
+  expect(
+    await screen.findByRole("form", { name: "Your decision" }),
+  ).toBeDefined();
+  expect(await screen.findByRole("form", { name: "Add a note" })).toBeDefined();
+  expect(screen.getByRole("heading", { name: "History" })).toBeDefined();
 });

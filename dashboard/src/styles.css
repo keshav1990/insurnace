@@ -520,3 +520,80 @@ th.number {
 .panel .form + .form {
   margin-top: 16px;
 }
+
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.panel.picker {
+  flex-wrap: wrap;
+}
+
+.panel.picker h2 {
+  margin: 0 8px 0 0;
+}
+
+.top .picker {
+  margin-left: auto;
+}
+
+.filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.filters button {
+  font: inherit;
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 14px;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.filters button[aria-pressed="true"] {
+  background: var(--midnight);
+  color: #ffffff;
+}
+
+.filters button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.note-form,
+.handler-decision {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.note-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.note-form label.check {
+  flex-direction: row;
+  align-items: center;
+  font-weight: 400;
+}
+
+.timeline,
+.files {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.timeline li + li,
+.files li + li {
+  margin-top: 6px;
+}

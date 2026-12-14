@@ -304,6 +304,7 @@ class NoteIn(BaseModel):
 
 
 class HistoryLine(BaseModel):
+    event_id: int
     actor: str
     actor_name: str
     text: str

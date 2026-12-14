@@ -183,6 +183,9 @@ export function claimRoutes(claim: Claim, extra: Record<string, unknown> = {}) {
     [`${url}/policy`]: POLICY,
     [`${url}/customer`]: CUSTOMER,
     [`${url}/steps`]: [],
+    [`${url}/notes`]: [],
+    [`${url}/history`]: [],
+    [`${url}/files`]: [],
     "/api/handlers": HANDLERS,
     ...extra,
   };

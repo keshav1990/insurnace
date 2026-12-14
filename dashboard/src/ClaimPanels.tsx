@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { date, money, VERDICT_LABELS, words } from "./format";
+import { HandlerDecisionForm } from "./HandlerDecisionForm";
 import { SignOffForm } from "./SignOffForm";
 import type { Claim, Customer, Policy } from "./types";
 
@@ -32,8 +33,9 @@ function PaymentLine({ claim }: Readonly<{ claim: Claim }>) {
 
 export function DecisionPanel({
   claim,
-  onSignedOff,
-}: Readonly<{ claim: Claim; onSignedOff: () => void }>) {
+  handlerId,
+  onChanged,
+}: Readonly<{ claim: Claim; handlerId: string; onChanged: () => void }>) {
   const { decision } = claim;
   return (
     <section className="panel" aria-labelledby="decision-heading">
@@ -52,7 +54,14 @@ export function DecisionPanel({
           <p className="muted">Policy section: {decision.policy_section}</p>
           <PaymentLine claim={claim} />
           {claim.state === "waiting_for_sign_off" && (
-            <SignOffForm claimId={claim.claim_id} onSignedOff={onSignedOff} />
+            <SignOffForm claimId={claim.claim_id} onSignedOff={onChanged} />
+          )}
+          {decision.decision === "refer" && (
+            <HandlerDecisionForm
+              claimId={claim.claim_id}
+              handlerId={handlerId}
+              onDecided={onChanged}
+            />
           )}
         </>
       ) : (

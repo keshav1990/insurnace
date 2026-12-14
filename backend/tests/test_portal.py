@@ -177,17 +177,23 @@ def test_a_reply_and_an_upload_reach_the_team():
     )
     assert reply.status_code == 201
     assert reply.json()["notes"][0]["author"] == "You"
-    upload = client.post("/api/portal/files", files=[pdf("bill.pdf")], headers=session)
-    assert upload.json()["files"] == ["receipt.pdf", "bill.pdf"]
+    upload = client.post(
+        "/api/portal/files", files=[pdf("bill.pdf"), pdf()], headers=session
+    )
+    assert upload.json()["files"] == ["receipt.pdf", "bill.pdf", "receipt (2).pdf"]
 
     notes = client.get("/api/claims/CLM-1026/notes").json()
     assert [(n["author"], n["author_name"], n["text"]) for n in notes] == [
         ("customer", "Customer", "Here it is.")
     ]
     documents = client.get("/api/claims/CLM-1026").json()["documents"]
-    assert documents[-1]["name"] == "bill.pdf"
+    assert [d["name"] for d in documents] == [
+        "receipt.pdf",
+        "bill.pdf",
+        "receipt (2).pdf",
+    ]
     history = [h["text"] for h in client.get("/api/claims/CLM-1026/history").json()]
-    assert history[-2:] == ["Replied to our notes", "Uploaded 1 file"]
+    assert history[-2:] == ["Replied to our notes", "Uploaded 2 files"]
 
 
 def test_a_decided_claim_takes_no_more_replies_or_files():

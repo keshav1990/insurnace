@@ -8,10 +8,19 @@ import {
 } from "./ClaimPanels";
 import { StateBadge } from "./StateBadge";
 import { StepsPanel } from "./StepsPanel";
+import {
+  AssignmentPanel,
+  FilesPanel,
+  HistoryPanel,
+  NotesPanel,
+} from "./TeamPanels";
 import type { Claim, Customer, Policy } from "./types";
 import { useApi } from "./useApi";
 
-export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
+export function ClaimPage({
+  claimId,
+  handlerId,
+}: Readonly<{ claimId: string; handlerId: string }>) {
   const url = `/api/claims/${claimId}`;
   const claim = useApi<Claim>(url, true);
   const policy = useApi<Policy>(`${url}/policy`, false);
@@ -36,7 +45,12 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
       <p className="lead">{claim.data.summary}</p>
       <div className="columns">
         <div className="column">
-          <DecisionPanel claim={claim.data} onSignedOff={claim.reload} />
+          <DecisionPanel
+            claim={claim.data}
+            handlerId={handlerId}
+            onChanged={claim.reload}
+          />
+          <NotesPanel claimId={claimId} handlerId={handlerId} />
           <StepsPanel
             claimId={claimId}
             live={claim.data.state === "in_progress"}
@@ -46,6 +60,13 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
           <DocumentsPanel claim={claim.data} />
         </div>
         <div className="column">
+          <AssignmentPanel
+            claim={claim.data}
+            handlerId={handlerId}
+            onChanged={claim.reload}
+          />
+          <FilesPanel claimId={claimId} />
+          <HistoryPanel claimId={claimId} />
           {policy.data && <PolicyPanel policy={policy.data} />}
           {customer.data && <CustomerPanel customer={customer.data} />}
         </div>
