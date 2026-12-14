@@ -25,7 +25,7 @@ The claims pilot from `docs/SPEC.md` is built, following `docs/PLAN.md`.
 
 ## Planned on this branch
 
-`docs/SPEC.md` was updated on December 13, 2026 for the claims portal, our team's sign-in and workflow, and workspaces for other insurers. `docs/PLAN_PORTAL.md` is the plan to build it, and none of it is built yet.
+`docs/SPEC.md` was updated on December 13, 2026 for the claims portal: customers file and check claims online, handlers and customers write notes to each other, and the claims the agent refers go to a handler in turn. `docs/PLAN_PORTAL.md` is the plan to build it, in four phases, and none of it is built yet.
 
 ## First live run
 
