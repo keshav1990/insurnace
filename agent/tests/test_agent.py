@@ -7,6 +7,7 @@ from agent import __main__ as cli
 from agent import main
 from agent.tools import make_tools
 from backend.main import app
+from backend.tests.portal_helpers import FORM
 
 READ_TOOLS = ["get_claim", "get_policy", "get_claim_history", "get_policy_wording"]
 
@@ -153,3 +154,28 @@ def test_model_name(monkeypatch):
     assert main.model().reasoning_effort == "low"
     monkeypatch.setenv("MODEL_NAME", "openrouter/free")
     assert main.model().model_name == "openrouter/free"
+
+
+def test_the_agent_works_a_claim_filed_online(backend):
+    response = backend.post(
+        "/api/portal/claims",
+        data=FORM,
+        files=[("files", ("receipt.pdf", b"%PDF-1.7", "application/pdf"))],
+    )
+    claim_id = response.json()["claim_id"]
+    model = stub(
+        call("get_claim"),
+        decide("refer", 0),
+        AIMessage(content="Referred: the receipt can't be read."),
+    )
+    assert main.run(claim_id, "thread-1", model) == (
+        "Referred: the receipt can't be read."
+    )
+    claim = backend.get(f"/api/claims/{claim_id}").json()
+    assert (claim["state"], claim["decision"]["decision"], claim["assigned_to"]) == (
+        "decided",
+        "refer",
+        "HND-01",
+    )
+    steps = backend.get(f"/api/claims/{claim_id}/steps").json()
+    assert "receipt.pdf" in steps[1]["text"]

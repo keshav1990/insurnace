@@ -26,6 +26,7 @@ def test_no_operation_has_optional_inputs():
         body = operation.get("requestBody")
         if body:
             assert body["required"], path
-            ref = body["content"]["application/json"]["schema"]["$ref"]
+            [content] = body["content"].values()
+            ref = content["schema"]["$ref"]
             schema = schemas[ref.rsplit("/", 1)[1]]
             assert set(schema["required"]) == set(schema["properties"]), path

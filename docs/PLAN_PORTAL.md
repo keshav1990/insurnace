@@ -39,7 +39,8 @@ The only new dependency is `python-multipart`, which FastAPI needs for file uplo
 | `files` | each uploaded file: `file_id`, `claim_id`, the customer's file name, the random name it's stored under, its type, its size, and when it came |
 | `notes` | `note_id`, `claim_id`, who wrote it (`handler` or `customer`), the `handler_id` for a handler's note, whether it is `for_customer`, the text, and when |
 | `assignments` | `claim_id`, the `handler_id` it's assigned to, and when |
-| `history` | `claim_id`, who acted (`customer`, `agent` or a handler id), what happened in a sentence, and when |
+| `turn` | the handler who had the last automatic assignment |
+| `history` | `claim_id`, who acted (`customer`, `agent`, `system` for an automatic assignment, or a handler id), what happened in a sentence, and when |
 | `codes` | `claim_id`, the 6-digit code's SHA-256 hash, when it expires, and the wrong tries so far |
 | `customer_sessions` | the session token's SHA-256 hash, its `claim_id`, and when it expires |
 | `outbox` | each email: to, subject, body, and when |
@@ -58,6 +59,7 @@ The only new dependency is `python-multipart`, which FastAPI needs for file uplo
 | `POST /api/portal/files` (`upload_files`) | customer | adds files to the claim |
 | `GET` and `POST /api/claims/{claim_id}/notes` (`list_notes`, `add_note`) | handler | reads and writes notes, internal or for the customer |
 | `GET /api/claims/{claim_id}/history` (`list_history`) | handler | everything that has happened to the claim |
+| `GET /api/claims/{claim_id}/files` (`list_files`) | handler | lists the claim's files |
 | `GET /api/claims/{claim_id}/files/{file_id}` (`download_file`) | handler | opens a file |
 | `POST /api/claims/{claim_id}/assignment` (`assign_claim`) | handler | reassigns the claim to another handler |
 | `POST /api/claims/{claim_id}/handler-decision` (`decide_referred_claim`) | handler | approves or declines a claim the agent referred |
@@ -96,12 +98,12 @@ The customer's operations after `open_session` take the session in an `Authoriza
 
 The tables, the uploads, the outbox, `file_claim`, `list_emails`, and the `#/file-a-claim` and `#/outbox` pages.
 
-- [ ] Starting the backend on a copy of the pilot's `undercover.db` adds the new tables, and the pilot's claims, decisions and payments are unchanged.
-- [ ] Filing with POL-2001 and its customer's email returns CLM-1026, `waiting`, last in the queue, with its items, amount and documents. The outbox has an email with the code.
-- [ ] A wrong email, or a policy that doesn't exist, gets the same message, and no claim is made.
-- [ ] A text file renamed to `.pdf`, a 6 MB file, six files, or no receipt at all is refused.
-- [ ] The agent, on a stub model, works CLM-1026 like any other claim.
-- [ ] Through the Playwright MCP server: fill in the form with a PDF receipt, see the claim code, find CLM-1026 in the queue and its email in the outbox.
+- [x] Starting the backend on a copy of the pilot's `undercover.db` adds the new tables, and the pilot's claims, decisions and payments are unchanged.
+- [x] Filing with POL-2001 and its customer's email returns CLM-1026, `waiting`, last in the queue, with its items, amount and documents. The outbox has an email with the code.
+- [x] A wrong email, or a policy that doesn't exist, gets the same message, and no claim is made.
+- [x] A text file renamed to `.pdf`, a 6 MB file, six files, or no receipt at all is refused.
+- [x] The agent, on a stub model, works CLM-1026 like any other claim.
+- [x] Through the Playwright MCP server: fill in the form with a PDF receipt, see the claim code, find CLM-1026 in the queue and its email in the outbox.
 
 ## Phase 2: Customers check their claim and reply
 

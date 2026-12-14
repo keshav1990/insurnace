@@ -1,90 +1,44 @@
 """The UnderCover backend."""
 
 import json
-import sqlite3
-from typing import Any
 
 from fastapi import FastAPI, HTTPException, status
 
-from backend import db
+from backend import db, portal, team
+from backend.claims import (
+    AGENT,
+    approval_limit,
+    assign_next,
+    claim_row,
+    conflict,
+    declined,
+    handler_record,
+    load_claim,
+    log,
+    pay,
+    reference,
+    set_state,
+    verdict_line,
+)
 from backend.models import (
     AddOn,
     Claim,
     ClaimSummary,
     Customer,
-    Decision,
     DecisionIn,
     Handler,
-    Payment,
     PaymentIn,
     Plan,
     Policy,
-    SignOff,
     SignOffIn,
-    State,
     Step,
     StepIn,
     Text,
 )
 
 app = FastAPI(title="UnderCover")
-
-
-def reference(conn: sqlite3.Connection, name: str) -> Any:
-    """Return a reference record: the plans or the company settings."""
-    row = conn.execute(
-        "SELECT record FROM reference WHERE name = ?", (name,)
-    ).fetchone()
-    return json.loads(row["record"])
-
-
-def claim_row(conn: sqlite3.Connection, claim_id: str) -> sqlite3.Row:
-    """Return a claim's row, or raise 404."""
-    row = conn.execute(
-        "SELECT * FROM claims WHERE claim_id = ?", (claim_id,)
-    ).fetchone()
-    if row is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"No claim {claim_id}")
-    return row
-
-
-def handler_record(conn: sqlite3.Connection, handler_id: str) -> Handler:
-    """Return a handler, or raise 404."""
-    row = conn.execute(
-        "SELECT record FROM handlers WHERE handler_id = ?", (handler_id,)
-    ).fetchone()
-    if row is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"No handler {handler_id}")
-    return Handler.model_validate_json(row["record"])
-
-
-def load_claim(conn: sqlite3.Connection, claim_id: str) -> Claim:
-    """Assemble a claim with its state, decision, sign-off and payment."""
-    row = claim_row(conn, claim_id)
-    decision = conn.execute(
-        "SELECT * FROM decisions WHERE claim_id = ?", (claim_id,)
-    ).fetchone()
-    sign_off = conn.execute(
-        "SELECT * FROM sign_offs WHERE claim_id = ?", (claim_id,)
-    ).fetchone()
-    payment = conn.execute(
-        "SELECT * FROM payments WHERE claim_id = ?", (claim_id,)
-    ).fetchone()
-    return Claim.model_validate(
-        json.loads(row["record"])
-        | {
-            "state": row["state"],
-            "decision": Decision.model_validate(dict(decision)) if decision else None,
-            "sign_off": SignOff(
-                handler_id=sign_off["handler_id"],
-                handler_name=handler_record(conn, sign_off["handler_id"]).name,
-                signed_off_at=sign_off["signed_off_at"],
-            )
-            if sign_off
-            else None,
-            "payment": Payment.model_validate(dict(payment)) if payment else None,
-        }
-    )
+app.include_router(portal.router)
+app.include_router(team.router)
 
 
 @app.get("/api/health", operation_id="health")
@@ -98,13 +52,19 @@ def list_claims() -> list[ClaimSummary]:
     """List the claims in queue order, with where each one stands."""
     with db.transaction() as conn:
         rows = conn.execute(
-            "SELECT c.record, c.state, d.decision, d.payout FROM claims c"
-            " LEFT JOIN decisions d USING (claim_id) ORDER BY c.position"
+            "SELECT c.record, c.state, d.decision, d.payout, a.handler_id"
+            " FROM claims c LEFT JOIN decisions d USING (claim_id)"
+            " LEFT JOIN assignments a USING (claim_id) ORDER BY c.position"
         ).fetchall()
     return [
         ClaimSummary.model_validate(
             json.loads(r["record"])
-            | {"state": r["state"], "decision": r["decision"], "payout": r["payout"]}
+            | {
+                "state": r["state"],
+                "decision": r["decision"],
+                "payout": r["payout"],
+                "assigned_to": r["handler_id"],
+            }
         )
         for r in rows
     ]
@@ -183,27 +143,6 @@ def list_handlers() -> list[Handler]:
     return [Handler.model_validate_json(r["record"]) for r in rows]
 
 
-def conflict(message: str) -> HTTPException:
-    """Return a 409 for a request the claim's state does not allow."""
-    return HTTPException(status.HTTP_409_CONFLICT, message)
-
-
-def set_state(conn: sqlite3.Connection, claim_id: str, state: State) -> None:
-    """Move a claim to a new state."""
-    conn.execute("UPDATE claims SET state = ? WHERE claim_id = ?", (state, claim_id))
-
-
-def approval_limit(conn: sqlite3.Connection) -> float:
-    """Return the payout above which a handler must sign off."""
-    return reference(conn, "company")["payout_approval_limit"]
-
-
-def pay(conn: sqlite3.Connection, claim_id: str, amount: float) -> None:
-    """Record a payment; the primary key means a claim is never paid twice."""
-    conn.execute("INSERT INTO payments VALUES (?, ?, ?)", (claim_id, amount, db.now()))
-    set_state(conn, claim_id, "decided")
-
-
 @app.post("/api/claims/{claim_id}/start", operation_id="start_claim")
 def start_claim(claim_id: str) -> Claim:
     """Mark a waiting claim, or one whose last run stopped early, as in progress."""
@@ -212,6 +151,7 @@ def start_claim(claim_id: str) -> Claim:
         if state not in ("waiting", "in_progress"):
             raise conflict(f"Claim {claim_id} is {state} and cannot be started")
         set_state(conn, claim_id, "in_progress")
+        log(conn, claim_id, AGENT, "Started work on the claim")
         return load_claim(conn, claim_id)
 
 
@@ -266,10 +206,15 @@ def record_decision(claim_id: str, decision: DecisionIn) -> Claim:
                 db.now(),
             ),
         )
+        log(conn, claim_id, AGENT, verdict_line(decision.decision, payout))
         if not approve:
             set_state(conn, claim_id, "decided")
         elif payout > approval_limit(conn):
             set_state(conn, claim_id, "waiting_for_sign_off")
+        if decision.decision == "refer":
+            assign_next(conn, claim_id)
+        elif decision.decision == "decline":
+            declined(conn, claim_id)
         return load_claim(conn, claim_id)
 
 
@@ -294,7 +239,7 @@ def pay_claim(claim_id: str, payment: PaymentIn) -> Claim:
                 f"A payout over ${limit:,.2f} needs a handler's sign-off. The claim"
                 " is waiting for sign-off, and the payment will be made then.",
             )
-        pay(conn, claim_id, amount)
+        pay(conn, claim_id, amount, AGENT)
         return load_claim(conn, claim_id)
 
 
@@ -315,8 +260,9 @@ def sign_off(claim_id: str, body: SignOffIn) -> Claim:
             "INSERT INTO sign_offs VALUES (?, ?, ?)",
             (claim_id, handler.handler_id, db.now()),
         )
+        log(conn, claim_id, handler.handler_id, "Signed off the payout")
         payout = conn.execute(
             "SELECT payout FROM decisions WHERE claim_id = ?", (claim_id,)
         ).fetchone()["payout"]
-        pay(conn, claim_id, payout)
+        pay(conn, claim_id, payout, handler.handler_id)
         return load_claim(conn, claim_id)

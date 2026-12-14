@@ -1,12 +1,44 @@
 """The shapes of the backend's records, requests and responses."""
 
-from typing import Literal
+from datetime import date
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from fastapi import UploadFile
+from pydantic import BaseModel, Field, StringConstraints
 
 State = Literal["waiting", "in_progress", "waiting_for_sign_off", "decided"]
 Verdict = Literal["approve", "decline", "refer"]
 StepKind = Literal["tool_call", "tool_result", "message"]
+ClaimType = Literal[
+    "baggage",
+    "baggage_delay",
+    "emergency_medical",
+    "passport",
+    "trip_cancellation",
+    "trip_delay",
+    "trip_interruption",
+]
+Category = Literal[
+    "accommodation",
+    "clothing",
+    "document_fees",
+    "electronics",
+    "luggage",
+    "meals",
+    "medical",
+    "other",
+    "personal_item",
+    "rebooking",
+    "toiletries",
+    "transport",
+    "trip_cost",
+]
+Line = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+]
+Paragraph = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)
+]
 
 
 class Item(BaseModel):
@@ -49,6 +81,7 @@ class ClaimSummary(BaseModel):
     state: State
     decision: Verdict | None
     payout: float | None
+    assigned_to: str | None
 
 
 class Claim(BaseModel):
@@ -68,6 +101,7 @@ class Claim(BaseModel):
     decision: Decision | None
     sign_off: SignOff | None
     payment: Payment | None
+    assigned_to: str | None
 
 
 class Trip(BaseModel):
@@ -181,3 +215,117 @@ class PaymentIn(BaseModel):
 
 class SignOffIn(BaseModel):
     handler_id: str
+
+
+class ItemIn(BaseModel):
+    description: Line
+    category: Category
+    amount: float = Field(gt=0, le=1_000_000)
+
+
+class ClaimForm(BaseModel):
+    policy_id: Line
+    email: Line
+    claim_type: ClaimType
+    incident_date: date
+    incident_location: Line
+    summary: Line
+    story: Paragraph
+    items: str
+    files: list[UploadFile]
+
+
+class Filed(BaseModel):
+    claim_id: str
+
+
+class CodeRequest(BaseModel):
+    email: Line
+    claim_id: Line
+
+
+class CodeSent(BaseModel):
+    message: str
+
+
+class SessionRequest(BaseModel):
+    claim_id: Line
+    code: Line
+
+
+class CustomerSession(BaseModel):
+    token: str
+    expires_at: str
+
+
+class CustomerNote(BaseModel):
+    author: Literal["You", "UnderCover claims"]
+    text: str
+    created_at: str
+
+
+class MyClaim(BaseModel):
+    claim_id: str
+    summary: str
+    status: str
+    last_update: str
+    payout: float | None
+    reasons: str | None
+    can_reply: bool
+    notes: list[CustomerNote]
+    files: list[str]
+
+
+class ReplyIn(BaseModel):
+    text: Paragraph
+
+
+class FileInfo(BaseModel):
+    file_id: str
+    name: str
+    content_type: str
+    size: int
+    uploaded_at: str
+
+
+class Note(BaseModel):
+    note_id: int
+    author: Literal["handler", "customer"]
+    author_name: str
+    for_customer: bool
+    text: str
+    created_at: str
+
+
+class NoteIn(BaseModel):
+    handler_id: str
+    for_customer: bool
+    text: Paragraph
+
+
+class HistoryLine(BaseModel):
+    actor: str
+    actor_name: str
+    text: str
+    created_at: str
+
+
+class AssignmentIn(BaseModel):
+    handler_id: str
+    by_handler_id: str
+
+
+class HandlerDecisionIn(BaseModel):
+    handler_id: str
+    decision: Literal["approve", "decline"]
+    payout: float = Field(ge=0)
+    reasons: Paragraph
+    policy_section: Line
+
+
+class Email(BaseModel):
+    email_id: int
+    to_address: str
+    subject: str
+    body: str
+    created_at: str

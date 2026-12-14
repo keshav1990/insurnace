@@ -28,6 +28,7 @@ def test_list_claims_in_queue_order():
         "state": "waiting",
         "decision": None,
         "payout": None,
+        "assigned_to": None,
     }
 
 

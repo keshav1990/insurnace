@@ -23,9 +23,12 @@ The claims pilot from `docs/SPEC.md` is built, following `docs/PLAN.md`.
 - `uv run -m agent CLM-1001`: work one claim, or resume one whose last run stopped early
 - `npm run check`: every check
 
-## Planned on this branch
+## The claims portal, in progress
 
-`docs/SPEC.md` was updated on December 13, 2026 for the claims portal: customers file and check claims online, handlers and customers write notes to each other, and the claims the agent refers go to a handler in turn. `docs/PLAN_PORTAL.md` is the plan to build it, in four phases, and none of it is built yet.
+`docs/SPEC.md` was updated on December 13, 2026 for the claims portal, and `docs/PLAN_PORTAL.md` builds it in four phases.
+
+- Phase 1 is built. Customers file a claim at `#/file-a-claim` with their receipts (PDF, JPG or PNG, saved in `uploads/` or the folder in `UNDERCOVER_UPLOADS`). It joins the end of the queue as the next claim code, from CLM-1026. Emails wait in the outbox, at `#/outbox`. The backend adds the portal's tables to an existing database when it starts, without changing the pilot's tables or data.
+- The backend for phases 2 and 3 is built and tested: codes and sessions for customers, replies and uploads, notes, history, assignment in turn and handlers' decisions on referred claims. Their pages come next.
 
 ## First live run
 

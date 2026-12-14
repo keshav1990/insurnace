@@ -25,6 +25,7 @@ export const SUMMARIES: ClaimSummary[] = [
     state: "decided",
     decision: "approve",
     payout: 420,
+    assigned_to: null,
   },
   {
     claim_id: "CLM-1002",
@@ -35,6 +36,7 @@ export const SUMMARIES: ClaimSummary[] = [
     state: "waiting",
     decision: null,
     payout: null,
+    assigned_to: null,
   },
   {
     claim_id: "CLM-1008",
@@ -45,6 +47,7 @@ export const SUMMARIES: ClaimSummary[] = [
     state: "waiting_for_sign_off",
     decision: "approve",
     payout: 1250,
+    assigned_to: null,
   },
   {
     claim_id: "CLM-1010",
@@ -55,6 +58,7 @@ export const SUMMARIES: ClaimSummary[] = [
     state: "decided",
     decision: "decline",
     payout: 0,
+    assigned_to: null,
   },
 ];
 
@@ -94,6 +98,7 @@ export const CLAIM: Claim = {
   },
   sign_off: null,
   payment: { amount: 420, paid_at: "2026-12-13T10:00:05+00:00" },
+  assigned_to: null,
 };
 
 export const WAITING_CLAIM: Claim = {

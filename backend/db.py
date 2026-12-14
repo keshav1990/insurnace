@@ -5,8 +5,8 @@ import os
 import sqlite3
 import threading
 from collections.abc import Iterator
-from contextlib import contextmanager
-from datetime import UTC, datetime
+from contextlib import closing, contextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +25,7 @@ SEED_FILES = {
 POLICY_WORDING = DATA / "policy_wording.md"
 INSTRUCTIONS = Path(__file__).parent / "instructions.md"
 SEEDING = threading.Lock()
+PREPARED: set[Path] = set()
 
 SCHEMA = """
 CREATE TABLE claims (
@@ -67,15 +68,80 @@ CREATE TABLE steps (
 );
 """
 
+# The portal's tables. They are created if missing, so an existing database
+# gains them without any change to the pilot's tables or data.
+PORTAL_SCHEMA = """
+CREATE TABLE IF NOT EXISTS files (
+    file_id TEXT PRIMARY KEY,
+    claim_id TEXT NOT NULL REFERENCES claims,
+    name TEXT NOT NULL,
+    stored_as TEXT NOT NULL,
+    content_type TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    uploaded_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS notes (
+    note_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_id TEXT NOT NULL REFERENCES claims,
+    author TEXT NOT NULL,
+    handler_id TEXT REFERENCES handlers,
+    for_customer INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS assignments (
+    claim_id TEXT PRIMARY KEY REFERENCES claims,
+    handler_id TEXT NOT NULL REFERENCES handlers,
+    assigned_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS turn (
+    turn_id INTEGER PRIMARY KEY CHECK (turn_id = 1),
+    handler_id TEXT NOT NULL REFERENCES handlers
+);
+CREATE TABLE IF NOT EXISTS history (
+    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_id TEXT NOT NULL REFERENCES claims,
+    actor TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS codes (
+    code_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_id TEXT NOT NULL REFERENCES claims,
+    code_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    tries INTEGER NOT NULL,
+    used INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS customer_sessions (
+    token_hash TEXT PRIMARY KEY,
+    claim_id TEXT NOT NULL REFERENCES claims,
+    expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS outbox (
+    email_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    to_address TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+"""
+
 
 def path() -> Path:
     """Return the database file, from UNDERCOVER_DB or undercover.db at the root."""
     return Path(os.getenv("UNDERCOVER_DB", str(ROOT / "undercover.db")))
 
 
-def now() -> str:
-    """Return the current time in UTC as an ISO 8601 string."""
-    return datetime.now(UTC).isoformat(timespec="seconds")
+def uploads() -> Path:
+    """Return the folder for customers' files, from UNDERCOVER_UPLOADS or uploads/."""
+    return Path(os.getenv("UNDERCOVER_UPLOADS", str(ROOT / "uploads")))
+
+
+def now(after: timedelta = timedelta()) -> str:
+    """Return the time in UTC, or that long from now, as an ISO 8601 string."""
+    return (datetime.now(UTC) + after).isoformat(timespec="seconds")
 
 
 def load(name: str) -> Any:
@@ -89,7 +155,7 @@ def seed(db: Path) -> int:
     claims = load("claims")
     conn = sqlite3.connect(db)
     with conn:
-        conn.executescript(SCHEMA)
+        conn.executescript(SCHEMA + PORTAL_SCHEMA)
         conn.executemany(
             "INSERT INTO claims VALUES (?, ?, ?, ?, 'waiting', ?)",
             [
@@ -121,6 +187,10 @@ def transaction() -> Iterator[sqlite3.Connection]:
     with SEEDING:
         if not db.exists():
             seed(db)
+        if db not in PREPARED:
+            with closing(sqlite3.connect(db)) as conn, conn:
+                conn.executescript(PORTAL_SCHEMA)
+            PREPARED.add(db)
     conn = sqlite3.connect(db)
     conn.row_factory = sqlite3.Row
     try:

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { ClaimPage } from "./ClaimPage";
+import { FileClaimPage } from "./FileClaimPage";
 import { InstructionsPage } from "./InstructionsPage";
+import { OutboxPage } from "./OutboxPage";
 import { QueuePage } from "./QueuePage";
 import { useApi } from "./useApi";
 
@@ -23,17 +25,23 @@ function healthText(status: number | undefined, up: boolean): string {
   return up ? "up" : "checking";
 }
 
-function Page({ hash }: Readonly<{ hash: string }>) {
+const TEAM_PAGES = [
+  { hash: "#/instructions", label: "Instructions" },
+  { hash: "#/outbox", label: "Outbox" },
+];
+
+function TeamPage({ hash }: Readonly<{ hash: string }>) {
   const claim = /^#\/claims\/([\w-]+)$/.exec(hash);
   if (claim) return <ClaimPage key={claim[1]} claimId={claim[1]} />;
   if (hash === "#/instructions") return <InstructionsPage />;
+  if (hash === "#/outbox") return <OutboxPage />;
   return <QueuePage />;
 }
 
-export function App() {
-  const hash = useHash();
+function TeamApp({ hash }: Readonly<{ hash: string }>) {
   const health = useApi<{ status: string }>("/api/health", true);
-  const onQueue = !hash.startsWith("#/claims/") && hash !== "#/instructions";
+  const onQueue =
+    !hash.startsWith("#/claims/") && !TEAM_PAGES.some((p) => p.hash === hash);
   return (
     <>
       <header className="top">
@@ -45,20 +53,57 @@ export function App() {
           <a href="#/" aria-current={onQueue ? "page" : undefined}>
             Queue
           </a>
-          <a
-            href="#/instructions"
-            aria-current={hash === "#/instructions" ? "page" : undefined}
-          >
-            Instructions
-          </a>
+          {TEAM_PAGES.map((page) => (
+            <a
+              key={page.hash}
+              href={page.hash}
+              aria-current={hash === page.hash ? "page" : undefined}
+            >
+              {page.label}
+            </a>
+          ))}
+          <a href="#/file-a-claim">Customer portal</a>
         </nav>
         <span className="health">
           Backend: {healthText(health.status, health.data !== undefined)}
         </span>
       </header>
       <main>
-        <Page hash={hash} />
+        <TeamPage hash={hash} />
       </main>
     </>
   );
+}
+
+function CustomerApp({ hash }: Readonly<{ hash: string }>) {
+  const filing = hash === "#/file-a-claim";
+  return (
+    <>
+      <header className="top">
+        <a className="brand" href="#/file-a-claim">
+          UnderCover
+        </a>
+        <span className="tagline">Travel insurance claims</span>
+        <nav aria-label="Customer">
+          <a href="#/file-a-claim" aria-current={filing ? "page" : undefined}>
+            File a claim
+          </a>
+          <a href="#/my-claim" aria-current={filing ? undefined : "page"}>
+            Check a claim
+          </a>
+        </nav>
+      </header>
+      <main className="narrow">
+        <FileClaimPage />
+      </main>
+    </>
+  );
+}
+
+export function App() {
+  const hash = useHash();
+  if (hash === "#/file-a-claim" || hash.startsWith("#/my-claim")) {
+    return <CustomerApp hash={hash} />;
+  }
+  return <TeamApp hash={hash} />;
 }

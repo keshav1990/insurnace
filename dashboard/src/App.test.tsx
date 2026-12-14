@@ -45,3 +45,19 @@ it("follows the hash to a claim and to the instructions", async () => {
       .getAttribute("aria-current"),
   ).toBe("page");
 });
+
+it("shows customers the claim form without the team's menu", async () => {
+  stubApi({ "/api/outbox": [] });
+  window.location.hash = "#/file-a-claim";
+  render(<App />);
+  expect(
+    await screen.findByRole("heading", { name: "File a claim" }),
+  ).toBeDefined();
+  expect(screen.queryByRole("link", { name: "Queue" })).toBeNull();
+
+  act(() => {
+    window.location.hash = "#/outbox";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  expect(await screen.findByText("No emails yet")).toBeDefined();
+});

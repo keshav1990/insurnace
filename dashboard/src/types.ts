@@ -12,6 +12,7 @@ export interface ClaimSummary {
   state: State;
   decision: Verdict | null;
   payout: number | null;
+  assigned_to: string | null;
 }
 
 export interface Item {
@@ -55,6 +56,7 @@ export interface Claim {
     signed_off_at: string;
   } | null;
   payment: { amount: number; paid_at: string } | null;
+  assigned_to: string | null;
 }
 
 export interface Plan {
@@ -116,4 +118,54 @@ export interface Step {
   kind: "tool_call" | "tool_result" | "message";
   text: string;
   created_at: string;
+}
+
+export interface Email {
+  email_id: number;
+  to_address: string;
+  subject: string;
+  body: string;
+  created_at: string;
+}
+
+export interface CustomerNote {
+  author: "You" | "UnderCover claims";
+  text: string;
+  created_at: string;
+}
+
+export interface MyClaim {
+  claim_id: string;
+  summary: string;
+  status: string;
+  last_update: string;
+  payout: number | null;
+  reasons: string | null;
+  can_reply: boolean;
+  notes: CustomerNote[];
+  files: string[];
+}
+
+export interface Note {
+  note_id: number;
+  author: "handler" | "customer";
+  author_name: string;
+  for_customer: boolean;
+  text: string;
+  created_at: string;
+}
+
+export interface HistoryLine {
+  actor: string;
+  actor_name: string;
+  text: string;
+  created_at: string;
+}
+
+export interface FileInfo {
+  file_id: string;
+  name: string;
+  content_type: string;
+  size: number;
+  uploaded_at: string;
 }

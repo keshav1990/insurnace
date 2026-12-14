@@ -75,3 +75,7 @@ Thumbs.db
 
 # Local databases
 *.db
+
+# Customers' uploaded files
+uploads/
+e2e/uploads/
