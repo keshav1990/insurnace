@@ -17,8 +17,8 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -41,16 +41,33 @@
     "eslint-plugin-sonarjs": "^4.2.1",
     "globals": "^17.12.0",
     "jsdom": "^30.1.1",
-    "lefthook": "^2.1.14",
+    "lefthook": "^2.3.2",
     "prettier": "^3.9.9",
     "pyright": "^1.1.414",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.70.1",
-    "vite": "^8.3.1",
+    "vite": "^8.4.2",
     "vitest": "^5.0.2"
   },
   "allowScripts": {
     "lefthook": false,
     "fsevents": false
-  }
+  },
+  "version": "1.0.0",
+  "description": "![An alien in disguise joins a line of travelers](assets/undercover.jpg)",
+  "main": "eslint.config.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ed-donner/undercover.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/ed-donner/undercover/issues"
+  },
+  "homepage": "https://github.com/ed-donner/undercover#readme"
 }

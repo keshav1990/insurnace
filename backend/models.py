@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 from fastapi import UploadFile
 from pydantic import BaseModel, Field, StringConstraints
 
+RunStatus = Literal["todo", "in_progress", "done", "for_handler"]
+
 State = Literal["waiting", "in_progress", "waiting_for_sign_off", "decided"]
 Verdict = Literal["approve", "decline", "refer"]
 StepKind = Literal["tool_call", "tool_result", "message"]
@@ -330,3 +332,43 @@ class Email(BaseModel):
     subject: str
     body: str
     created_at: str
+
+
+class ManualIndex(BaseModel):
+    id: str
+    title: str
+
+
+class ManualSection(BaseModel):
+    id: str
+    title: str
+    text: str
+
+
+class RunItem(BaseModel):
+    run_id: str
+    claim_id: str
+    status: RunStatus
+    result: str | None
+    attempts: int
+
+
+class RunIn(BaseModel):
+    cap: int | None
+
+
+class RunItemsIn(BaseModel):
+    claim_ids: list[str]
+
+
+class RunItemUpdate(BaseModel):
+    status: RunStatus
+    result: str | None
+    attempts: int
+
+
+class Run(BaseModel):
+    run_id: str
+    created_at: str
+    cap: int | None
+    items: list[RunItem]

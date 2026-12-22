@@ -69,7 +69,7 @@ test("the agent's steps appear on the claim as it works", async ({
   await expect(page.getByText("Run CLM-1003-e2e")).toBeVisible();
 });
 
-test("a payout over $1,000 waits for a handler to sign off", async ({
+test("a payout over $500 waits for a handler to sign off", async ({
   page,
   request,
 }) => {

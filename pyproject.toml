@@ -7,6 +7,7 @@ dependencies = [
     "boto3>=1.43.108",
     "claude-agent-sdk>=0.2.161",
     "deepagents>=0.7.19",
+    "en-core-web-lg",
     "fastapi>=0.141.1",
     "gradio>=6.29.1",
     "httpx>=0.28.1",
@@ -24,6 +25,8 @@ dependencies = [
     "openrouter>=1.2.1",
     "pandas>=3.0.6",
     "plotly>=7.1.0",
+    "presidio-analyzer>=2.2.366",
+    "presidio-anonymizer>=2.2.366",
     "psycopg[binary]>=3.3.6",
     "python-dotenv>=1.2.3",
     "python-multipart>=0.0.32",
@@ -81,3 +84,6 @@ include = ["backend", "agent"]
 venvPath = "."
 venv = ".venv"
 pythonVersion = "3.12"
+
+[tool.uv.sources]
+en-core-web-lg = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.8.0/en_core_web_lg-3.8.0-py3-none-any.whl" }

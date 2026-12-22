@@ -1,6 +1,7 @@
 """The UnderCover backend."""
 
 import json
+import uuid
 
 from fastapi import FastAPI, HTTPException, status
 
@@ -27,9 +28,16 @@ from backend.models import (
     Customer,
     DecisionIn,
     Handler,
+    ManualIndex,
+    ManualSection,
     PaymentIn,
     Plan,
     Policy,
+    Run,
+    RunIn,
+    RunItem,
+    RunItemsIn,
+    RunItemUpdate,
     SignOffIn,
     Step,
     StepIn,
@@ -39,6 +47,23 @@ from backend.models import (
 app = FastAPI(title="UnderCover")
 app.include_router(portal.router)
 app.include_router(team.router)
+
+
+def _parse_manual() -> list[dict]:
+    """Parse data/claims_manual.md into sections by ## heading."""
+    text = db.CLAIMS_MANUAL.read_text(encoding="utf-8")
+    sections = []
+    for chunk in text.split("\n## ")[1:]:
+        first_line, _, body = chunk.partition("\n")
+        heading = first_line.strip()
+        num, _, rest = heading.partition(".")
+        sections.append(
+            {"id": num.strip(), "title": rest.strip(), "text": body.strip()}
+        )
+    return sections
+
+
+MANUAL_SECTIONS = _parse_manual()
 
 
 @app.get("/api/health", operation_id="health")
@@ -241,6 +266,117 @@ def pay_claim(claim_id: str, payment: PaymentIn) -> Claim:
             )
         pay(conn, claim_id, amount, AGENT)
         return load_claim(conn, claim_id)
+
+
+@app.get("/api/claims-manual", operation_id="list_manual")
+def list_manual() -> list[ManualIndex]:
+    """List the claims manual's sections by number and title."""
+    return [ManualIndex(id=s["id"], title=s["title"]) for s in MANUAL_SECTIONS]
+
+
+@app.get("/api/claims-manual/{section_id}", operation_id="get_manual_section")
+def get_manual_section_endpoint(section_id: str) -> ManualSection:
+    """Get one section of the claims manual by its number."""
+    norm = section_id.split(".", maxsplit=1)[0].strip()
+    for s in MANUAL_SECTIONS:
+        if s["id"] == norm:
+            return ManualSection(**s)
+    raise HTTPException(404, f"Section {section_id!r} not found")
+
+
+@app.post("/api/runs", operation_id="create_run")
+def create_run(body: RunIn) -> Run:
+    """Create a new run with an optional cap."""
+    run_id = str(uuid.uuid4())
+    created_at = db.now()
+    with db.transaction() as conn:
+        conn.execute(
+            "INSERT INTO runs VALUES (?, ?, ?)", (run_id, created_at, body.cap)
+        )
+    return Run(run_id=run_id, created_at=created_at, cap=body.cap, items=[])
+
+
+@app.get("/api/runs/current", operation_id="get_current_run")
+def get_current_run() -> Run:
+    """Get the most recently created run with its items."""
+    with db.transaction() as conn:
+        row = conn.execute("SELECT * FROM runs ORDER BY rowid DESC LIMIT 1").fetchone()
+        if not row:
+            raise HTTPException(404, "No runs exist")
+        items = conn.execute(
+            "SELECT * FROM run_items WHERE run_id = ?", (row["run_id"],)
+        ).fetchall()
+        return Run(
+            run_id=row["run_id"],
+            created_at=row["created_at"],
+            cap=row["cap"],
+            items=[RunItem(**dict(r)) for r in items],
+        )
+
+
+@app.get("/api/runs/{run_id}/items", operation_id="list_run_items")
+def list_run_items(run_id: str) -> list[RunItem]:
+    """List the items for a run."""
+    with db.transaction() as conn:
+        rows = conn.execute(
+            "SELECT * FROM run_items WHERE run_id = ?", (run_id,)
+        ).fetchall()
+    return [RunItem(**dict(r)) for r in rows]
+
+
+@app.post("/api/runs/{run_id}/items", operation_id="add_run_items")
+def add_run_items(run_id: str, body: RunItemsIn) -> list[RunItem]:
+    """Add claim ids to a run as todo items; existing items are skipped."""
+    with db.transaction() as conn:
+        for claim_id in body.claim_ids:
+            conn.execute(
+                "INSERT OR IGNORE INTO run_items (run_id, claim_id, status, attempts)"
+                " VALUES (?, ?, 'todo', 0)",
+                (run_id, claim_id),
+            )
+        rows = conn.execute(
+            "SELECT * FROM run_items WHERE run_id = ?", (run_id,)
+        ).fetchall()
+    return [RunItem(**dict(r)) for r in rows]
+
+
+@app.put("/api/runs/{run_id}/items/{claim_id}", operation_id="update_run_item")
+def update_run_item(run_id: str, claim_id: str, body: RunItemUpdate) -> RunItem:
+    """Update a run item's status, result and attempts."""
+    with db.transaction() as conn:
+        if not conn.execute(
+            "SELECT 1 FROM run_items WHERE run_id = ? AND claim_id = ?",
+            (run_id, claim_id),
+        ).fetchone():
+            raise HTTPException(404, f"Run item {run_id}/{claim_id} not found")
+        conn.execute(
+            "UPDATE run_items SET status = ?, result = ?, attempts = ?"
+            " WHERE run_id = ? AND claim_id = ?",
+            (body.status, body.result, body.attempts, run_id, claim_id),
+        )
+        row = conn.execute(
+            "SELECT * FROM run_items WHERE run_id = ? AND claim_id = ?",
+            (run_id, claim_id),
+        ).fetchone()
+    return RunItem(**dict(row))
+
+
+@app.post("/api/claims/{claim_id}/reset", operation_id="reset_claim")
+def reset_claim(claim_id: str) -> Claim:
+    """Reset an in-progress claim back to waiting for a retry."""
+    with db.transaction() as conn:
+        state = claim_row(conn, claim_id)["state"]
+        if state != "in_progress":
+            raise conflict(f"Claim {claim_id} is {state}, not in_progress")
+        set_state(conn, claim_id, "waiting")
+        log(conn, claim_id, AGENT, "Claim reset to waiting for retry")
+        return load_claim(conn, claim_id)
+
+
+@app.get("/api/queue-instructions", operation_id="get_queue_instructions")
+def get_queue_instructions() -> Text:
+    """Get the queue runner's instructions."""
+    return Text(text=db.QUEUE_INSTRUCTIONS.read_text(encoding="utf-8"))
 
 
 @app.post("/api/claims/{claim_id}/sign-off", operation_id="sign_off")

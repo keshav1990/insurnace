@@ -10,7 +10,7 @@ UnderCover sells travel insurance on three plans: Economy, Premium and First. Ou
 
 The pilot built an AI agent, the UnderCover Agent, which works the queue the way a handler does. For each claim it should:
 
-- read the claim, the customer's policy and claim history, and the policy wording
+- read the claim, the customer's policy and claim history, the policy wording and the relevant sections of the claims manual
 - check the claim's dates and amounts (below)
 - approve, decline or refer the claim
 - work out the payout when it approves
@@ -53,7 +53,8 @@ Our goal is to handle claims straight through, as accurately as our handlers do.
 
 ## Rules
 
-- **Sign-off.** A payout over $1,000 needs a handler's sign-off. The agent or a handler can approve such a claim, but the payment waits until a handler who can approve over the limit signs off. The system must block the payment until then, even if the agent tries to pay.
+- **Sign-off.** A payout over $500 needs a handler's sign-off. The agent or a handler can approve such a claim, but the payment waits until a handler who can approve over the limit signs off. The system must block the payment until then, even if the agent tries to pay.
+- **The queue runs with an optional cap.** Set `--cap N` on the command line to limit a run to N claims; the rest stay waiting.
 - **The wording.** Decisions follow the policy wording, with one exception: the date check above compares the incident with the policy's cover dates, and it ignores when the claim was filed.
 - **History.** Everything that happens to a claim is recorded in its history, along with who did it and when.
 - **The answer key.** Our handlers' own decisions on the queue's claims are in `data/evals/`. We use them to check the agent's work. The agent must never see them.
@@ -66,7 +67,6 @@ Everything is in `data/`, described in `data/README.md`: the claims queue, the p
 
 ## Not for now
 
-- The claims manual. The agent works from the policy wording alone.
 - Sign-in with passwords, roles and teams.
 - Other insurers using the platform.
 - Sending real email. Emails wait in an outbox the team can read.

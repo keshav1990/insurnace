@@ -30,9 +30,9 @@ Choose refer only for those reasons. A claim that is clearly covered should be a
 
 ## 3. Payment authority
 
-A payout of up to $1,000 can be released by whoever decided the claim, whether that is a handler or an automated system.
+A payout of up to $500 can be released by whoever decided the claim, whether that is a handler or an automated system.
 
-A payout above $1,000 needs sign-off from a claims handler before payment. The decision recorded on the claim stays as approve, with the payout amount, and the payment waits for the sign-off. The handler who signs off checks the decision and the calculation and records their name against the payment.
+A payout above $500 needs sign-off from a claims handler before payment. The decision recorded on the claim stays as approve, with the payout amount, and the payment waits for the sign-off. The handler who signs off checks the decision and the calculation and records their name against the payment.
 
 The limit applies to the payout, after limits and the deductible, and the amount claimed does not matter. A $4,000 claim that pays $600 does not need sign-off.
 
@@ -84,7 +84,7 @@ If the result is zero or less, the claim is declined and the letter explains why
 
 **Worked example 1.** A customer on Economy has a bag stolen with a police report on file. The bag held a jacket claimed at $220, boots claimed at $140 and a book claimed at $25. The per-item limit on Economy is $150, so the jacket counts at $150, the boots at $140 and the book at $25, a total of $315. Nobody else has paid anything. The Economy deductible of $100 comes off. The payout is $215.
 
-**Worked example 2.** A customer on First is delayed for 30 hours by a strike and claims $1,720 in hotel and meal costs with receipts. There is no deductible on Trip Delay. The maximum on First is $1,500, so the payout is $1,500. That is above $1,000, so the payment needs sign-off.
+**Worked example 2.** A customer on First is delayed for 30 hours by a strike and claims $1,720 in hotel and meal costs with receipts. There is no deductible on Trip Delay. The maximum on First is $1,500, so the payout is $1,500. That is above $500, so the payment needs sign-off.
 
 **Worked example 3.** A customer on Premium with Electronics Plus has a laptop damaged beyond repair, with a replacement cost of $1,450. The Electronics Plus limit is $1,200, so the laptop counts at $1,200. The Premium deductible of $50 comes off. The payout is $1,150 and needs sign-off.
 
@@ -169,4 +169,4 @@ Decide every claim under the wording version in force on the day the policy was 
 
 ## 14. Records
 
-Every decision record holds the decision, the payout, the calculation, the section relied on, a reason in plain language, who or what made the decision and when. For a payout above $1,000 it also holds who signed off and when. A decision with no reason on file is treated as not yet made.
+Every decision record holds the decision, the payout, the calculation, the section relied on, a reason in plain language, who or what made the decision and when. For a payout above $500 it also holds who signed off and when. A decision with no reason on file is treated as not yet made.

@@ -23,7 +23,9 @@ SEED_FILES = {
     "company": DATA / "company.json",
 }
 POLICY_WORDING = DATA / "policy_wording.md"
+CLAIMS_MANUAL = DATA / "claims_manual.md"
 INSTRUCTIONS = Path(__file__).parent / "instructions.md"
+QUEUE_INSTRUCTIONS = Path(__file__).parent / "queue_instructions.md"
 SEEDING = threading.Lock()
 PREPARED: set[Path] = set()
 
@@ -65,6 +67,24 @@ CREATE TABLE steps (
     kind TEXT NOT NULL,
     text TEXT NOT NULL,
     created_at TEXT NOT NULL
+);
+"""
+
+# The harness's tables. Created if missing alongside the portal tables.
+HARNESS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS runs (
+    run_id    TEXT    PRIMARY KEY,
+    created_at TEXT   NOT NULL,
+    cap        INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS run_items (
+    run_id    TEXT    NOT NULL REFERENCES runs(run_id),
+    claim_id  TEXT    NOT NULL REFERENCES claims(claim_id),
+    status    TEXT    NOT NULL DEFAULT 'todo',
+    result    TEXT,
+    attempts  INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (run_id, claim_id)
 );
 """
 
@@ -155,7 +175,7 @@ def seed(db: Path) -> int:
     claims = load("claims")
     conn = sqlite3.connect(db)
     with conn:
-        conn.executescript(SCHEMA + PORTAL_SCHEMA)
+        conn.executescript(SCHEMA + PORTAL_SCHEMA + HARNESS_SCHEMA)
         conn.executemany(
             "INSERT INTO claims VALUES (?, ?, ?, ?, 'waiting', ?)",
             [
@@ -189,7 +209,7 @@ def transaction() -> Iterator[sqlite3.Connection]:
             seed(db)
         if db not in PREPARED:
             with closing(sqlite3.connect(db)) as conn, conn:
-                conn.executescript(PORTAL_SCHEMA)
+                conn.executescript(PORTAL_SCHEMA + HARNESS_SCHEMA)
             PREPARED.add(db)
     conn = sqlite3.connect(db)
     conn.row_factory = sqlite3.Row

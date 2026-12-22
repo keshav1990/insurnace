@@ -1,5 +1,12 @@
 import { vi } from "vitest";
-import type { Claim, ClaimSummary, Customer, Handler, Policy } from "./types";
+import type {
+  Claim,
+  ClaimSummary,
+  Customer,
+  Handler,
+  Policy,
+  Run,
+} from "./types";
 
 /** Stub fetch with fixed responses, keyed by URL, or "POST url" for a POST. */
 export function stubApi(routes: Record<string, unknown>) {
@@ -175,6 +182,28 @@ export const HANDLERS: Handler[] = [
     can_approve_over_limit: true,
   },
 ];
+
+export const CURRENT_RUN: Run = {
+  run_id: "run-abc",
+  created_at: "2026-12-22T10:00:00+00:00",
+  cap: 5,
+  items: [
+    {
+      run_id: "run-abc",
+      claim_id: "CLM-1001",
+      status: "done",
+      result: "approve $420.00",
+      attempts: 1,
+    },
+    {
+      run_id: "run-abc",
+      claim_id: "CLM-1002",
+      status: "in_progress",
+      result: null,
+      attempts: 1,
+    },
+  ],
+};
 
 export function claimRoutes(claim: Claim, extra: Record<string, unknown> = {}) {
   const url = `/api/claims/${claim.claim_id}`;

@@ -104,8 +104,8 @@ def test_payment_must_match_the_approval_and_happen_once():
 
 def test_a_payout_over_the_limit_waits_for_sign_off():
     start()
-    assert decide("approve", 1250).json()["state"] == "waiting_for_sign_off"
-    response = pay(1250)
+    assert decide("approve", 750).json()["state"] == "waiting_for_sign_off"
+    response = pay(750)
     assert response.status_code == 403
     assert "sign-off" in response.json()["detail"]
     assert client.get("/api/claims/CLM-1001").json()["payment"] is None
@@ -124,8 +124,8 @@ def test_sign_off_releases_the_payment():
 
 def test_a_payout_of_exactly_the_limit_needs_no_sign_off():
     start()
-    assert decide("approve", 1000).json()["state"] == "in_progress"
-    assert pay(1000).json()["state"] == "decided"
+    assert decide("approve", 500).json()["state"] == "in_progress"
+    assert pay(500).json()["state"] == "decided"
 
 
 def test_sign_off_needs_a_claim_waiting_and_a_known_handler():

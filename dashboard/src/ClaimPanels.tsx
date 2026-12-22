@@ -20,7 +20,7 @@ function PaymentLine({ claim }: Readonly<{ claim: Claim }>) {
   if (claim.state === "waiting_for_sign_off") {
     return (
       <p className="alert">
-        The payout is over $1,000.00, so the payment waits for a handler&apos;s
+        The payout is over $500.00, so the payment waits for a handler&apos;s
         sign-off.
       </p>
     );

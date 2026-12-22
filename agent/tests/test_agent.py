@@ -10,6 +10,7 @@ from backend.main import app
 from backend.tests.portal_helpers import FORM
 
 READ_TOOLS = ["get_claim", "get_policy", "get_claim_history", "get_policy_wording"]
+ALL_TOOLS = [*READ_TOOLS, "record_decision", "pay_claim", "get_manual_section"]
 
 
 class StubModel(GenericFakeChatModel):
@@ -94,9 +95,7 @@ def test_the_agent_cannot_pay_over_the_limit(backend):
     assert claim["payment"] is None
     result = backend.get("/api/claims/CLM-1008/steps").json()[-2]
     assert result["kind"] == "tool_result"
-    assert (
-        "Refused: A payout over $1,000.00 needs a handler's sign-off" in result["text"]
-    )
+    assert "Refused: A payout over $500.00 needs a handler's sign-off" in result["text"]
 
 
 def test_claim_history_leaves_out_contact_details(backend):
@@ -107,9 +106,28 @@ def test_claim_history_leaves_out_contact_details(backend):
         assert detail not in history
 
 
+def test_the_agent_sees_masked_names_and_records_real_ones(backend):
+    tools = {t.name: t for t in make_tools(backend, "CLM-1001")}
+    for name in ("get_claim", "get_policy", "get_claim_history"):
+        text = tools[name].invoke({})
+        assert "Maya Patel" not in text
+        assert "<PERSON_1>" in text
+    backend.post("/api/claims/CLM-1001/start")
+    tools["record_decision"].invoke(
+        {
+            "decision": "approve",
+            "payout": 420,
+            "reasons": "<PERSON_1> was delayed overnight.",
+            "policy_section": "3. Trip Delay",
+        }
+    )
+    claim = backend.get("/api/claims/CLM-1001").json()
+    assert claim["decision"]["reasons"] == "Maya Patel was delayed overnight."
+
+
 def test_tools_are_bound_to_one_claim(backend):
     tools = make_tools(backend, "CLM-1001")
-    assert [t.name for t in tools] == [*READ_TOOLS, "record_decision", "pay_claim"]
+    assert [t.name for t in tools] == ALL_TOOLS
     for t in tools:
         assert "claim_id" not in t.args
     assert "CLM-1001" in tools[0].invoke({})
@@ -134,10 +152,13 @@ def test_cli_works_waiting_claims_in_queue_order(backend, capsys):
         AIMessage(content="Approved."),
     )
     cli.main([], model)
-    assert capsys.readouterr().out.splitlines() == [
+    out = capsys.readouterr().out.splitlines()
+    assert out[:2] == [
         "CLM-1001: refer $0.00, the claim is decided",
         "CLM-1002: approve $1,250.00, the claim is waiting_for_sign_off",
     ]
+    assert out[2].startswith("Run ")
+    assert out[2].endswith("2 claim(s).")
 
 
 def test_cli_works_one_claim_and_says_when_there_is_no_decision(capsys):
@@ -150,7 +171,7 @@ def test_cli_works_one_claim_and_says_when_there_is_no_decision(capsys):
 def test_model_name(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.delenv("MODEL_NAME", raising=False)
-    assert main.model().model_name == "openai/gpt-6-luna"
+    assert main.model().model_name == "deepseek/deepseek-v4.1-flash"
     assert main.model().reasoning_effort == "low"
     monkeypatch.setenv("MODEL_NAME", "openrouter/free")
     assert main.model().model_name == "openrouter/free"
@@ -179,3 +200,168 @@ def test_the_agent_works_a_claim_filed_online(backend):
     )
     steps = backend.get(f"/api/claims/{claim_id}/steps").json()
     assert "receipt.pdf" in steps[1]["text"]
+
+
+def test_get_manual_section_tool(backend):
+    tools = {t.name: t for t in make_tools(backend, "CLM-1001")}
+    text = tools["get_manual_section"].invoke({"section": "7"})
+    assert "Unattended belongings" in text
+
+
+def test_make_tools_returns_seven_tools_with_manual_last(backend):
+    tools = make_tools(backend, "CLM-1001")
+    assert len(tools) == 7
+    assert tools[-1].name == "get_manual_section"
+
+
+def test_cli_cap_limits_claims_worked(backend, capsys):
+    # Decide CLM-1003 to CLM-1025 so only CLM-1001 and CLM-1002 are waiting
+    for n in range(1003, 1026):
+        backend.post(f"/api/claims/CLM-{n}/start")
+        backend.post(
+            f"/api/claims/CLM-{n}/decision",
+            json={
+                "decision": "decline",
+                "payout": 0,
+                "reasons": "No coverage.",
+                "policy_section": "9. General exclusions",
+            },
+        )
+    model = stub(
+        decide("refer", 0),
+        AIMessage(content="Referred."),
+    )
+    cli.main(["--cap", "1"], model)
+    claims = backend.get("/api/claims").json()
+    waiting = [c for c in claims if c["state"] == "waiting"]
+    assert len(waiting) == 1  # CLM-1002 still waiting
+
+    run = backend.get("/api/runs/current").json()
+    assert run["cap"] == 1
+    assert len(run["items"]) == 1
+    assert run["items"][0]["status"] == "done"
+
+
+def test_cli_no_cap_works_all_waiting(backend, capsys):
+    # Only CLM-1001 and CLM-1002 waiting (decide the rest)
+    for n in range(1003, 1026):
+        backend.post(f"/api/claims/CLM-{n}/start")
+        backend.post(
+            f"/api/claims/CLM-{n}/decision",
+            json={
+                "decision": "decline",
+                "payout": 0,
+                "reasons": "No coverage.",
+                "policy_section": "9. General exclusions",
+            },
+        )
+    model = stub(
+        decide("refer", 0),
+        AIMessage(content="Referred."),
+        decide("refer", 0),
+        AIMessage(content="Referred."),
+    )
+    cli.main([], model)
+    out = capsys.readouterr().out.splitlines()
+    assert len(out) == 3
+    assert out[2].startswith("Run ")
+    assert out[2].endswith("2 claim(s).")
+
+
+def test_cli_no_waiting_claims_prints_message(backend, capsys):
+    for n in range(1001, 1026):
+        backend.post(f"/api/claims/CLM-{n}/start")
+        backend.post(
+            f"/api/claims/CLM-{n}/decision",
+            json={
+                "decision": "decline",
+                "payout": 0,
+                "reasons": "No coverage.",
+                "policy_section": "9. General exclusions",
+            },
+        )
+    cli.main([], None)
+    assert capsys.readouterr().out == "No waiting claims.\n"
+    # No run created
+    assert backend.get("/api/runs/current").status_code == 404
+
+
+def test_cli_single_claim_creates_no_run(backend, capsys):
+    cli.main(["CLM-1005"], stub(decide("refer", 0), AIMessage(content="Referred.")))
+    capsys.readouterr()
+    assert backend.get("/api/runs/current").status_code == 404
+
+
+def test_work_with_retry_succeeds_on_second_attempt(backend, monkeypatch):
+    run_resp = backend.post("/api/runs", json={"cap": 1}).json()
+    run_id = run_resp["run_id"]
+    backend.post(f"/api/runs/{run_id}/items", json={"claim_ids": ["CLM-1001"]})
+
+    call_count = 0
+
+    def fake_run(claim_id, thread_id, llm):
+        nonlocal call_count
+        call_count += 1
+        backend.post(f"/api/claims/{claim_id}/start")
+        if call_count == 1:
+            raise ValueError("network error")
+        backend.post(
+            f"/api/claims/{claim_id}/decision",
+            json={
+                "decision": "approve",
+                "payout": 420,
+                "reasons": "OK.",
+                "policy_section": "3. Trip Delay",
+            },
+        )
+
+    monkeypatch.setattr(cli, "run", fake_run)
+    cli._work_with_retry(run_id, "CLM-1001", None)
+
+    item = backend.get(f"/api/runs/{run_id}/items").json()[0]
+    assert item["status"] == "done"
+    assert item["attempts"] == 2
+
+
+def test_work_with_retry_both_fail_becomes_for_handler(backend, monkeypatch):
+    run_resp = backend.post("/api/runs", json={"cap": 1}).json()
+    run_id = run_resp["run_id"]
+    backend.post(f"/api/runs/{run_id}/items", json={"claim_ids": ["CLM-1001"]})
+
+    def fake_run(claim_id, thread_id, llm):
+        backend.post(f"/api/claims/{claim_id}/start")
+        raise ValueError("always fails")
+
+    monkeypatch.setattr(cli, "run", fake_run)
+    cli._work_with_retry(run_id, "CLM-1001", None)
+
+    item = backend.get(f"/api/runs/{run_id}/items").json()[0]
+    assert item["status"] == "for_handler"
+    assert item["attempts"] == 2
+    assert backend.get("/api/claims/CLM-1001").json()["state"] == "in_progress"
+
+
+def test_work_with_retry_decision_recorded_despite_exception(backend, monkeypatch):
+    run_resp = backend.post("/api/runs", json={"cap": 1}).json()
+    run_id = run_resp["run_id"]
+    backend.post(f"/api/runs/{run_id}/items", json={"claim_ids": ["CLM-1001"]})
+
+    def fake_run(claim_id, thread_id, llm):
+        backend.post(f"/api/claims/{claim_id}/start")
+        backend.post(
+            f"/api/claims/{claim_id}/decision",
+            json={
+                "decision": "approve",
+                "payout": 420,
+                "reasons": "OK.",
+                "policy_section": "3. Trip Delay",
+            },
+        )
+        raise ValueError("connection reset")
+
+    monkeypatch.setattr(cli, "run", fake_run)
+    cli._work_with_retry(run_id, "CLM-1001", None)
+
+    item = backend.get(f"/api/runs/{run_id}/items").json()[0]
+    assert item["status"] == "done"
+    assert item["attempts"] == 1

@@ -8,8 +8,15 @@ import {
   words,
 } from "./format";
 import { StateBadge } from "./StateBadge";
-import type { ClaimSummary, Handler } from "./types";
+import type { ClaimSummary, Handler, Run, RunStatus } from "./types";
 import { useApi } from "./useApi";
+
+const RUN_STATUS_LABELS: Record<RunStatus, string> = {
+  todo: "To do",
+  in_progress: "In progress",
+  done: "Done",
+  for_handler: "For handler",
+};
 
 function decisionText(claim: ClaimSummary): string {
   if (claim.decision === null) return "";
@@ -22,6 +29,7 @@ function decisionText(claim: ClaimSummary): string {
 export function QueuePage({ handlerId }: Readonly<{ handlerId: string }>) {
   const { data: claims, status } = useApi<ClaimSummary[]>("/api/claims", true);
   const { data: handlers } = useApi<Handler[]>("/api/handlers", false);
+  const { data: currentRun } = useApi<Run>("/api/runs/current", true);
   const [mine, setMine] = useState(false);
   if (!claims) {
     return (
@@ -109,6 +117,39 @@ export function QueuePage({ handlerId }: Readonly<{ handlerId: string }>) {
           </tbody>
         </table>
       </section>
+      {currentRun && (
+        <section className="panel" aria-label="Current run">
+          <h2>Current run</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Claim</th>
+                <th>Status</th>
+                <th>Result</th>
+                <th className="number">Attempts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {currentRun.items.map((item) => (
+                <tr key={item.claim_id}>
+                  <td>
+                    <a className="mono" href={`#/claims/${item.claim_id}`}>
+                      {item.claim_id}
+                    </a>
+                  </td>
+                  <td>
+                    <span className={`run-status run-status-${item.status}`}>
+                      {RUN_STATUS_LABELS[item.status]}
+                    </span>
+                  </td>
+                  <td className="mono">{item.result ?? ""}</td>
+                  <td className="number">{item.attempts}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
     </>
   );
 }

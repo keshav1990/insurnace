@@ -170,3 +170,20 @@ export interface FileInfo {
   size: number;
   uploaded_at: string;
 }
+
+export type RunStatus = "todo" | "in_progress" | "done" | "for_handler";
+
+export interface RunItem {
+  run_id: string;
+  claim_id: string;
+  status: RunStatus;
+  result: string | null;
+  attempts: number;
+}
+
+export interface Run {
+  run_id: string;
+  created_at: string;
+  cap: number | null;
+  items: RunItem[];
+}

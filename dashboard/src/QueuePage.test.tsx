@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { QueuePage } from "./QueuePage";
-import { HANDLERS, stubApi, SUMMARIES } from "./testing";
+import { CURRENT_RUN, HANDLERS, stubApi, SUMMARIES } from "./testing";
 
 afterEach(() => {
   cleanup();
@@ -73,4 +73,23 @@ it("offers Mine only once you've said who you are", async () => {
   render(<QueuePage handlerId="" />);
   const mine = await screen.findByRole("button", { name: "Mine" });
   expect(mine.hasAttribute("disabled")).toBe(true);
+});
+
+it("shows the current run table when a run exists", async () => {
+  stubApi({
+    "/api/claims": SUMMARIES,
+    "/api/runs/current": CURRENT_RUN,
+  });
+  render(<QueuePage handlerId="" />);
+  const region = await screen.findByRole("region", { name: "Current run" });
+  expect(within(region).getByText("CLM-1001")).toBeDefined();
+  expect(within(region).getByText("Done")).toBeDefined();
+  expect(within(region).getByText("approve $420.00")).toBeDefined();
+});
+
+it("hides the current run section when no run exists", async () => {
+  stubApi({ "/api/claims": SUMMARIES });
+  render(<QueuePage handlerId="" />);
+  await screen.findAllByRole("row");
+  expect(screen.queryByRole("region", { name: "Current run" })).toBeNull();
 });
